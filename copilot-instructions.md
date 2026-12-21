@@ -1,5 +1,5 @@
 
-# Little Worlds — Copilot Instructions
+# Little Worlds Copilot Instructions
 
 ## Project overview
 Little Worlds is a mobile-first, cross-platform shared-world
