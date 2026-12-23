@@ -49,10 +49,26 @@ export function isScheduleActive(schedule: StatusSchedule, timeZone: string, dat
     || (schedule.days.includes(previousWeekday) && currentMinutes < endMinutes);
 }
 
+export function isSleepingAt(participant: ParticipantPreview, date: Date) {
+  const { hour, minute } = getLocalTimeParts(participant.timeZone, date);
+  const currentMinutes = hour * 60 + minute;
+  const bedtimeMinutes = toMinutes(participant.bedtime);
+  const morningMinutes = toMinutes(participant.morningTime);
+
+  if (bedtimeMinutes === morningMinutes) return false;
+  if (bedtimeMinutes > morningMinutes) {
+    return currentMinutes >= bedtimeMinutes || currentMinutes < morningMinutes;
+  }
+
+  return currentMinutes >= bedtimeMinutes && currentMinutes < morningMinutes;
+}
+
 export function getParticipantStatus(participant: ParticipantPreview, date: Date): ParticipantStatus {
   if (participant.schedule && isScheduleActive(participant.schedule, participant.timeZone, date)) {
     return participant.schedule.status;
   }
+
+  if (isSleepingAt(participant, date)) return 'Sleeping';
 
   return participant.status;
 }

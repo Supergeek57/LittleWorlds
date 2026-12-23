@@ -3,7 +3,7 @@ import mailboxImage from '../../assets/foreground/mailbox.png';
 import dayIslandImage from '../../assets/background/cloudberry-day-1200.jpg';
 import sunsetIslandImage from '../../assets/background/cloudberry-sunset-1200.jpg';
 import nightIslandImage from '../../assets/background/cloudberry-night-1200.jpg';
-import { getParticipantStatus } from '../services/participantStatus';
+import { getParticipantStatus, isSleepingAt } from '../services/participantStatus';
 import { Character } from './Character';
 import type { IslandAmbience, ParticipantPreview } from '../types';
 
@@ -89,11 +89,16 @@ export function IslandScene({ participants, ambience, now, celebrationKey, onEdi
       <img ref={backgroundRef} className="island-background" src={islandBackgrounds[ambience]} alt="" />
       {participants.map((participant) => {
         const status = getParticipantStatus(participant, now);
+        const pose = celebrating
+          ? 'celebrating'
+          : isSleepingAt(participant, now)
+            ? 'sleeping'
+            : participant.pose;
         const characterClassName = `scene-character scene-character-${participant.species}`;
         const character = (
           <Character
             species={participant.species}
-            pose={celebrating ? 'celebrating' : participant.pose}
+            pose={pose}
             label={`${participant.displayName}, ${status}`}
           />
         );

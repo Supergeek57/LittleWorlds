@@ -34,10 +34,12 @@ import mailboxImage from '../assets/foreground/mailbox.png';
 import betterTogetherArt from '../assets/logos/better-together-640.png';
 import { dailyPrompt, bedtimePrompt, journalEntries, participants as initialParticipants, pastPoll, quests, samplePoll } from './data';
 import { Character } from './components/Character';
+import { AuthGate, type AuthenticatedContext } from './components/AuthGate';
 import { IslandScene } from './components/IslandScene';
 import { StatusDialog } from './components/StatusDialog';
+import { isSupabaseConfigured } from './lib/supabase';
 import { formatSchedule, getIslandAmbience, getParticipantStatus, isScheduleActive } from './services/participantStatus';
-import type { IslandAmbience, PageId, ParticipantPreview } from './types';
+import type { AccountProfile, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
 
 const navigation: { id: PageId; label: string; icon: typeof House }[] = [
   { id: 'home', label: 'Home', icon: House },
@@ -48,8 +50,52 @@ const navigation: { id: PageId; label: string; icon: typeof House }[] = [
 ];
 
 function App() {
+  if (!isSupabaseConfigured()) return <PreviewApp />;
+
+  return (
+    <AuthGate>
+      {(context) => <PreviewApp {...context} />}
+    </AuthGate>
+  );
+}
+
+function makePreviewParticipants(profile: AccountProfile, world: WorldSnapshot): ParticipantPreview[] {
+  const toParticipant = (member: WorldMemberProfile, relationship: string): ParticipantPreview => ({
+    id: member.id,
+    displayName: member.display_name,
+    relationship,
+    species: member.character_species,
+    pose: member.character_species === 'cat' ? 'threeQuarter' : 'front',
+    timeZone: member.time_zone,
+    morningTime: member.morning_time,
+    bedtime: member.bedtime,
+    status: member.status,
+    statusNote: member.status_note,
+    schedule: null,
+  });
+  const ownProfile: WorldMemberProfile = {
+    id: profile.id,
+    display_name: profile.display_name,
+    character_species: profile.character_species,
+    time_zone: profile.time_zone,
+    morning_time: profile.morning_time,
+    bedtime: profile.bedtime,
+    status: profile.status,
+    status_note: profile.status_note,
+  };
+  const partner = world.members.find((member) => member.id !== profile.id);
+
+  return [
+    toParticipant(ownProfile, 'You'),
+    ...(partner ? [toParticipant(partner, 'Your person')] : []),
+  ];
+}
+
+function PreviewApp({ profile, world, onSignOut }: Partial<AuthenticatedContext> = {}) {
   const [page, setPage] = useState<PageId>('home');
-  const [participants, setParticipants] = useState(initialParticipants);
+  const [participants, setParticipants] = useState(() => (
+    profile && world ? makePreviewParticipants(profile, world) : initialParticipants
+  ));
   const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [now, setNow] = useState(() => new Date());
@@ -79,7 +125,7 @@ function App() {
         <Navigation page={page} onNavigate={setPage} />
         <div className="sidebar-footer">
           <img className="sidebar-mantra" src={betterTogetherArt} alt="Better together" />
-          <span className="sidebar-status"><span className="online-dot" /> LOCAL PREVIEW</span>
+          <span className="sidebar-status"><span className="online-dot" /> {profile ? 'SAMPLE ACTIVITY' : 'LOCAL PREVIEW'}</span>
         </div>
       </aside>
 
@@ -88,9 +134,9 @@ function App() {
           <a className="wordmark mobile-wordmark" href="#home" onClick={(event) => { event.preventDefault(); setPage('home'); }}>
             <img className="wordmark-lockup" src={logoLockup} alt="Little Worlds home" />
           </a>
-          <span className="preview-label"><span />LOCAL PREVIEW</span>
+          <span className="preview-label"><span />{profile ? 'SAMPLE ACTIVITY' : 'LOCAL PREVIEW'}</span>
           <button className="profile-button" type="button" aria-label="Open profile settings" onClick={() => setPage('more')}>
-            <span>M</span>
+            <span>{profile?.display_name.slice(0, 1).toUpperCase() ?? 'M'}</span>
             <span className="profile-online" />
           </button>
         </header>
@@ -109,7 +155,7 @@ function App() {
           {page === 'quests' && <QuestsPage onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
           {page === 'polls' && <PollsPage />}
           {page === 'moments' && <MomentsPage onOpenJournal={() => setPage('journal')} />}
-          {page === 'more' && <MorePage onOpenJournal={() => setPage('journal')} />}
+          {page === 'more' && <MorePage onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} />}
           {page === 'journal' && <JournalPage onBack={() => setPage('more')} />}
         </main>
       </div>
@@ -177,7 +223,7 @@ function HomePage({ participants, now, ambience, celebrationKey, onEditStatus, o
     <div className="home-page">
       <section className="home-heading">
         <div className="welcome-copy">
-          <h1>Welcome home, Miso!</h1>
+          <h1>Welcome home, {participants.find(({ relationship }) => relationship === 'You')?.displayName ?? 'friend'}!</h1>
           <p className="home-subtitle">A little closer, wherever you are.</p>
         </div>
       </section>
@@ -422,7 +468,7 @@ function MomentsPage({ onOpenJournal }: { onOpenJournal: () => void }) {
   );
 }
 
-function MorePage({ onOpenJournal }: { onOpenJournal: () => void }) {
+function MorePage({ onOpenJournal, onSignOut }: { onOpenJournal: () => void; onSignOut?: () => Promise<void> }) {
   return (
     <div className="standard-page more-page">
       <PageHeading title="More" subtitle="Make Little Worlds your own." />
@@ -431,9 +477,9 @@ function MorePage({ onOpenJournal }: { onOpenJournal: () => void }) {
         <button className="more-tile" type="button"><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Character customization</strong><small>Choose your look</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button"><span className="more-tile-icon settings-tile-icon"><Settings2 size={25} /></span><strong>Settings</strong><small>App preferences</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button"><span className="more-tile-icon about-tile-icon"><Info size={25} /></span><strong>About Little Worlds</strong><small>Our story and details</small><ArrowRight size={17} /></button>
-        <button className="more-tile" type="button"><span className="more-tile-icon logout-tile-icon"><LogOut size={25} /></span><strong>Log out</strong><small>Sign out of your account</small><ArrowRight size={17} /></button>
+        {onSignOut && <button className="more-tile" type="button" onClick={() => void onSignOut()}><span className="more-tile-icon logout-tile-icon"><LogOut size={25} /></span><strong>Log out</strong><small>Sign out of your account</small><ArrowRight size={17} /></button>}
       </div>
-      <p className="preview-disclaimer">Preview content only. Nothing here is saved or shared yet.</p>
+      <p className="preview-disclaimer">Activity content is still sample data; quests, polls, and moments are not saved yet.</p>
     </div>
   );
 }
