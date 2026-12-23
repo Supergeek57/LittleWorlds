@@ -161,8 +161,6 @@ function SceneCharacter({
   const characterClassName = `scene-character scene-character-${participant.species}`;
   const character = (
     <Character
-      key={pose}
-      className="pet-pose-transition"
       species={participant.species}
       pose={pose}
       label={`${participant.displayName}, ${status}`}

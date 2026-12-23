@@ -89,7 +89,7 @@ async function createScheduledPromptNotifications(now: Date) {
 
   const [{ data: profiles, error: profilesError }, { data: templates, error: templatesError }] = await Promise.all([
     supabase.from('profiles').select('id, time_zone, morning_time, bedtime').in('id', userIds),
-    supabase.from('prompt_templates').select('id, kind, prompt').eq('active', true),
+    supabase.from('prompt_templates').select('id, world_id, kind, prompt').eq('active', true),
   ]);
   if (profilesError) throw profilesError;
   if (templatesError) throw templatesError;
@@ -105,8 +105,9 @@ async function createScheduledPromptNotifications(now: Date) {
       if (elapsed > 5) continue;
 
       const occurrenceDate = minuteOfDay < targetMinute ? shiftDate(localDate, -1) : localDate;
+      const profileWorldId = worldByUser.get(profile.id);
       const template = choosePrompt(
-        (templates ?? []).filter((item) => item.kind === kind),
+        (templates ?? []).filter((item) => item.kind === kind && (item.world_id === null || item.world_id === profileWorldId)),
         `${profile.id}:${occurrenceDate}:${kind}`,
       );
       if (!template) continue;

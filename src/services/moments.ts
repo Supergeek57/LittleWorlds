@@ -28,6 +28,13 @@ export interface MomentRecord {
   created_at: string;
 }
 
+export interface PromptTemplateRecord {
+  id: string;
+  world_id: string | null;
+  kind: MomentKind;
+  prompt: string;
+}
+
 let momentSubscriptionSequence = 0;
 
 function localDate(value: string | Date, timeZone: string) {
@@ -79,6 +86,38 @@ export async function listAvailableMomentPrompts(userId: string, timeZone: strin
       } satisfies ScheduledMomentPrompt;
     })
     .filter((prompt): prompt is ScheduledMomentPrompt => prompt !== null);
+}
+
+export async function listPromptCatalog(worldId: string): Promise<PromptTemplateRecord[]> {
+  const { data, error } = await getSupabaseClient()
+    .from('prompt_templates')
+    .select('id, world_id, kind, prompt')
+    .eq('active', true)
+    .or(`world_id.is.null,world_id.eq.${worldId}`)
+    .order('kind')
+    .order('created_at');
+  if (error) throw error;
+  return (data ?? []) as PromptTemplateRecord[];
+}
+
+export async function addSharedPrompt(kind: MomentKind, prompt: string): Promise<void> {
+  const { error } = await getSupabaseClient().rpc('add_shared_prompt', {
+    p_kind: kind,
+    p_prompt: prompt.trim(),
+  });
+  if (error) throw error;
+}
+
+export function subscribeToPromptCatalog(worldId: string, onInsert: () => void) {
+  const client = getSupabaseClient();
+  const channel = client
+    .channel(`shared-prompt-catalog-${worldId}-${++momentSubscriptionSequence}`)
+    .on('postgres_changes', {
+      event: 'INSERT', schema: 'public', table: 'prompt_templates', filter: `world_id=eq.${worldId}`,
+    }, onInsert)
+    .subscribe();
+
+  return () => { void client.removeChannel(channel); };
 }
 
 export async function listMyMoments(userId: string): Promise<MomentRecord[]> {

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
-import { ChevronRight, Heart, Moon, Sun } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { ChevronRight, Heart, Moon, Plus, Sun, X } from 'lucide-react';
 import { MomentComposer } from './MomentComposer';
-import { listAvailableMomentPrompts, listMyMoments, markMomentRead, submitMomentResponse, subscribeToMomentChanges, type MomentRecord, type ScheduledMomentPrompt } from '../services/moments';
+import { addSharedPrompt, listAvailableMomentPrompts, listMyMoments, listPromptCatalog, markMomentRead, submitMomentResponse, subscribeToMomentChanges, subscribeToPromptCatalog, type MomentKind, type MomentRecord, type PromptTemplateRecord, type ScheduledMomentPrompt } from '../services/moments';
 import type { AccountProfile, WorldSnapshot } from '../types';
 
 interface MomentsPageProps {
@@ -22,24 +22,31 @@ function formatDeliveryTime(value: string | null) {
 export function MomentsPage({ profile, world, onOpenJournal }: MomentsPageProps) {
   const [tab, setTab] = useState<'today' | 'past'>('today');
   const [prompts, setPrompts] = useState<ScheduledMomentPrompt[]>([]);
+  const [catalog, setCatalog] = useState<PromptTemplateRecord[]>([]);
   const [moments, setMoments] = useState<MomentRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [answering, setAnswering] = useState<ScheduledMomentPrompt | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [newPromptKind, setNewPromptKind] = useState<MomentKind>('morning');
+  const [newPromptText, setNewPromptText] = useState('');
+  const [savingPrompt, setSavingPrompt] = useState(false);
 
   useEffect(() => {
     if (!profile || !world) return;
     let active = true;
     const refresh = async () => {
       try {
-        const [nextPrompts, nextMoments] = await Promise.all([
+        const [nextPrompts, nextMoments, nextCatalog] = await Promise.all([
           listAvailableMomentPrompts(profile.id, profile.time_zone),
           listMyMoments(profile.id),
+          listPromptCatalog(world.id),
         ]);
         if (active) {
           setPrompts(nextPrompts);
           setMoments(nextMoments);
+          setCatalog(nextCatalog);
           setError('');
         }
       } catch (loadError) {
@@ -51,7 +58,8 @@ export function MomentsPage({ profile, world, onOpenJournal }: MomentsPageProps)
     setLoading(true);
     void refresh();
     const unsubscribe = subscribeToMomentChanges(profile.id, () => { void refresh(); });
-    return () => { active = false; unsubscribe(); };
+    const unsubscribeCatalog = subscribeToPromptCatalog(world.id, () => { void refresh(); });
+    return () => { active = false; unsubscribe(); unsubscribeCatalog(); };
   }, [profile?.id, profile?.time_zone, world?.id]);
 
   const partner = world?.members.find((member) => member.id !== profile?.id);
@@ -70,6 +78,24 @@ export function MomentsPage({ profile, world, onOpenJournal }: MomentsPageProps)
     setMoments(nextMoments);
   }
 
+  async function handleAddPrompt(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!world || !newPromptText.trim()) return;
+    setSavingPrompt(true);
+    setError('');
+    setMessage('');
+    try {
+      await addSharedPrompt(newPromptKind, newPromptText);
+      setCatalog(await listPromptCatalog(world.id));
+      setNewPromptText('');
+      setMessage('Added to your shared library. It can be selected for future prompts.');
+    } catch (addError) {
+      setError(addError instanceof Error ? addError.message : 'Could not add this prompt.');
+    } finally {
+      setSavingPrompt(false);
+    }
+  }
+
   async function handleRead(moment: MomentRecord) {
     if (moment.read_at) return;
     try {
@@ -82,7 +108,10 @@ export function MomentsPage({ profile, world, onOpenJournal }: MomentsPageProps)
 
   return (
     <div className="standard-page moments-page">
-      <header className="page-heading"><div><h1>Little Moments</h1><p className="page-subtitle">Small questions. Big connection.</p></div></header>
+      <header className="page-heading">
+        <div><h1>Little Moments</h1><p className="page-subtitle">Small questions. Big connection.</p></div>
+        {profile && world && <button className="icon-action" type="button" aria-label="Open shared prompt library" onClick={() => setLibraryOpen(true)}><Plus size={19} /></button>}
+      </header>
       <div className="filter-row segmented-filters" role="tablist" aria-label="Little Moments views">
         <button className={`filter-chip ${tab === 'today' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'today'} onClick={() => { setTab('today'); setMessage(''); }}>For today</button>
         <button className={`filter-chip ${tab === 'past' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'past'} onClick={() => { setTab('past'); setMessage(''); }}>Past moments</button>
@@ -132,6 +161,41 @@ export function MomentsPage({ profile, world, onOpenJournal }: MomentsPageProps)
       )}
       <button className="journal-entry-link" type="button" onClick={onOpenJournal}><span className="journal-icon"><Heart size={21} /></span><span><strong>Memory Journal</strong><small>See your shared story</small></span><ChevronRight size={19} /></button>
       {answering && partner && <MomentComposer prompt={answering} recipientName={partner.display_name} recipientBedtime={partner.bedtime.slice(0, 5)} onClose={() => setAnswering(null)} onSubmit={handleAnswer} />}
+      {libraryOpen && (
+        <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !savingPrompt) setLibraryOpen(false); }}>
+          <section className="feature-dialog prompt-library-dialog" role="dialog" aria-modal="true" aria-labelledby="prompt-library-title">
+            <header className="dialog-heading">
+              <div><p className="auth-eyebrow">JUST FOR YOUR LITTLE WORLD</p><h2 id="prompt-library-title">Shared prompt library</h2></div>
+              <button className="dialog-close" type="button" aria-label="Close prompt library" disabled={savingPrompt} onClick={() => setLibraryOpen(false)}><X size={19} /></button>
+            </header>
+            <p className="feature-form-note">Your additions are shared with {partner?.display_name ?? 'your person'} and can be selected for future morning or bedtime prompts.</p>
+            <form className="auth-form prompt-library-form" onSubmit={(event) => void handleAddPrompt(event)}>
+              <div className="prompt-kind-picker" role="group" aria-label="Prompt time of day">
+                <button className={newPromptKind === 'morning' ? 'is-selected' : ''} type="button" aria-pressed={newPromptKind === 'morning'} onClick={() => setNewPromptKind('morning')}><Sun size={16} /> Morning</button>
+                <button className={newPromptKind === 'night' ? 'is-selected' : ''} type="button" aria-pressed={newPromptKind === 'night'} onClick={() => setNewPromptKind('night')}><Moon size={16} /> Bedtime</button>
+              </div>
+              <label htmlFor="shared-prompt-text">New prompt</label>
+              <textarea id="shared-prompt-text" required maxLength={500} rows={3} value={newPromptText} onChange={(event) => setNewPromptText(event.target.value)} placeholder={newPromptKind === 'morning' ? 'What little thing would make today brighter?' : 'What do you want to remember about today?'} />
+              {error && <p className="auth-error" role="alert">{error}</p>}
+              {message && <p className="settings-success" role="status">{message}</p>}
+              <button className="auth-primary-button" type="submit" disabled={savingPrompt || !newPromptText.trim()}>{savingPrompt ? 'Adding…' : 'Add to our library'}</button>
+            </form>
+            <div className="prompt-catalog-list">
+              {(['morning', 'night'] as const).map((kind) => (
+                <section className="prompt-catalog-group" key={kind}>
+                  <h3>{kind === 'morning' ? 'Morning prompts' : 'Bedtime reflections'}</h3>
+                  {catalog.filter((item) => item.kind === kind).map((item) => (
+                    <article className="prompt-catalog-row" key={item.id}>
+                      <p>{item.prompt}</p>
+                      <span>{item.world_id ? 'YOUR SHARED PROMPT' : 'LITTLE WORLDS PROMPT'}</span>
+                    </article>
+                  ))}
+                </section>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

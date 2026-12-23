@@ -42,6 +42,7 @@ import { formatSchedule, getIslandAmbience, getParticipantStatus, isScheduleActi
 import { saveParticipantStatus, type AccountSettingsInput } from './services/profiles';
 import { listMyMoments, subscribeToMomentChanges } from './services/moments';
 import { listUnreadNotifications, markQuestNotificationRead, subscribeToNotifications, type QuestNotification } from './services/quests';
+import { pollHasDifferentVotes } from './services/polls';
 import { getWorldStreak, subscribeToWorldStreak, type WorldStreak } from './services/streak';
 import type { AccountProfile, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
 
@@ -127,6 +128,8 @@ function PreviewApp({
   const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [celebrationActive, setCelebrationActive] = useState(false);
+  const [pollDisagreementId, setPollDisagreementId] = useState<string | null>(null);
+  const [pollSurpriseActive, setPollSurpriseActive] = useState(false);
   const [questToast, setQuestToast] = useState<QuestNotification | null>(null);
   const [questNotificationRevision, setQuestNotificationRevision] = useState(0);
   const [unreadMomentCount, setUnreadMomentCount] = useState(0);
@@ -174,6 +177,14 @@ function PreviewApp({
   }, [celebrationActive, celebrationKey]);
 
   useEffect(() => {
+    if (!pollDisagreementId) return;
+
+    setPollSurpriseActive(true);
+    const timeoutId = window.setTimeout(() => setPollSurpriseActive(false), 2600);
+    return () => window.clearTimeout(timeoutId);
+  }, [pollDisagreementId]);
+
+  useEffect(() => {
     if (!profile) return;
 
     let active = true;
@@ -184,6 +195,12 @@ function PreviewApp({
       if (notification.kind === 'quest') setQuestNotificationRevision((revision) => revision + 1);
       if (notification.kind === 'quest' && notification.payload?.event === 'quest_completed') {
         setCelebrationKey((key) => key + 1);
+      }
+      if (notification.kind === 'poll' && notification.payload?.event === 'poll_completed' && notification.payload.poll_id) {
+        const pollId = notification.payload.poll_id;
+        void pollHasDifferentVotes(pollId)
+          .then((isDifferent) => { if (isDifferent) setPollDisagreementId(pollId); })
+          .catch(() => undefined);
       }
       void markQuestNotificationRead(notification.id).catch(() => undefined);
     };
@@ -198,6 +215,17 @@ function PreviewApp({
         }
         if (unreadNotifications.some((notification) => notification.kind === 'quest' && notification.payload?.event === 'quest_completed')) {
           setCelebrationKey((key) => key + 1);
+        }
+        const completedPollNotification = unreadNotifications.find((notification) => (
+          notification.kind === 'poll'
+          && notification.payload?.event === 'poll_completed'
+          && notification.payload.poll_id
+        ));
+        if (completedPollNotification?.payload.poll_id) {
+          const pollId = completedPollNotification.payload.poll_id;
+          void pollHasDifferentVotes(pollId)
+            .then((isDifferent) => { if (isDifferent) setPollDisagreementId(pollId); })
+            .catch(() => undefined);
         }
         void Promise.all(unreadNotifications.map(({ id }) => markQuestNotificationRead(id))).catch(() => undefined);
       })
@@ -274,13 +302,14 @@ function PreviewApp({
               now={now}
               ambience={ambience}
               celebrationActive={celebrationActive}
+              pollSurpriseActive={pollSurpriseActive}
               unreadMomentCount={unreadMomentCount}
               onEditStatus={setEditingParticipantId}
               onOpenMoments={() => setPage('moments')}
             />
           )}
           {page === 'quests' && <QuestsPage profile={profile} world={world} notificationRevision={questNotificationRevision} onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
-          {page === 'polls' && <LivePollsPage profile={profile} world={world} />}
+          {page === 'polls' && <LivePollsPage profile={profile} world={world} pollDisagreementId={pollDisagreementId} pollSurpriseActive={pollSurpriseActive} />}
           {page === 'moments' && <LiveMomentsPage profile={profile} world={world} onOpenJournal={() => setPage('journal')} />}
           {page === 'more' && <MorePage profile={profile} email={email ?? ''} onSaveAccountSettings={onSaveAccountSettings} onChangeAccountEmail={onChangeAccountEmail} onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
           {page === 'journal' && <LiveJournalPage profile={profile} world={world} onBack={() => setPage('more')} />}
@@ -346,12 +375,13 @@ interface HomePageProps {
   now: Date;
   ambience: IslandAmbience;
   celebrationActive: boolean;
+  pollSurpriseActive: boolean;
   unreadMomentCount: number;
   onEditStatus: (participantId: string) => void;
   onOpenMoments: () => void;
 }
 
-function HomePage({ participants, worldId, now, ambience, celebrationActive, unreadMomentCount, onEditStatus, onOpenMoments }: HomePageProps) {
+function HomePage({ participants, worldId, now, ambience, celebrationActive, pollSurpriseActive, unreadMomentCount, onEditStatus, onOpenMoments }: HomePageProps) {
   const [worldStreak, setWorldStreak] = useState<WorldStreak | null>(null);
   const [streakLoading, setStreakLoading] = useState(Boolean(worldId));
   const [streakUnavailable, setStreakUnavailable] = useState(false);
@@ -418,6 +448,7 @@ function HomePage({ participants, worldId, now, ambience, celebrationActive, unr
             ambience={ambience}
             now={now}
             celebrationActive={celebrationActive}
+            pollSurpriseActive={pollSurpriseActive}
             hasUnreadMoments={unreadMomentCount > 0}
             onEditStatus={onEditStatus}
             onOpenMoments={onOpenMoments}

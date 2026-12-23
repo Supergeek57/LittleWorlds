@@ -24,7 +24,7 @@ export interface QuestNotification {
   kind: 'moment' | 'quest' | 'poll' | 'system';
   title: string;
   body: string;
-  payload: { quest_id?: string; moment_id?: string; event?: 'quest_received' | 'quest_completed' | 'scheduled_prompt' | 'moment_delivered'; prompt_kind?: 'morning' | 'night' };
+  payload: { quest_id?: string; moment_id?: string; poll_id?: string; event?: 'quest_received' | 'quest_completed' | 'scheduled_prompt' | 'moment_delivered' | 'poll_created' | 'poll_partner_voted' | 'poll_completed'; prompt_kind?: 'morning' | 'night' };
   read_at: string | null;
   created_at: string;
 }

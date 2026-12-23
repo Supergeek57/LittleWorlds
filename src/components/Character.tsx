@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import catFront from '../../assets/characters/cat/cat_front.png';
 import catThreeQuarter from '../../assets/characters/cat/cat_34.png';
 import catSide from '../../assets/characters/cat/cat_side.png';
@@ -35,6 +36,9 @@ const characterAssets: Record<CharacterSpecies, Record<CharacterPose, string>> =
   },
 };
 
+const preloadedAssets = new Set<string>();
+const homePoses: CharacterPose[] = ['front', 'threeQuarter', 'side', 'celebrating', 'surprised', 'sleeping'];
+
 interface CharacterProps {
   species: CharacterSpecies;
   pose: CharacterPose;
@@ -52,6 +56,17 @@ export function Character({
   label,
   className = '',
 }: CharacterProps) {
+  useEffect(() => {
+    for (const homePose of homePoses) {
+      const source = characterAssets[species][homePose];
+      if (preloadedAssets.has(source)) continue;
+      preloadedAssets.add(source);
+      const image = new Image();
+      image.decoding = 'async';
+      image.src = source;
+    }
+  }, [species]);
+
   return (
     <img
       className={`character-art ${className}`}

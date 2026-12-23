@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Vote } from 'lucide-react';
 import { PollComposer } from './PollComposer';
+import { PollOptionIcon } from './PollOptionIcon';
 import { castPollVote, createPoll, listWorldPolls, subscribeToPollChanges, type PollRecord } from '../services/polls';
 import type { AccountProfile, WorldSnapshot } from '../types';
 
@@ -43,9 +44,9 @@ export function PollsPage({ profile, world }: PollsPageProps) {
     return () => { active = false; unsubscribe(); };
   }, [profile?.id, world?.id]);
 
-  async function handleCreate(question: string, options: string[]) {
+  async function handleCreate(question: string, options: string[], icons: Parameters<typeof createPoll>[3]) {
     if (!world || !profile) return;
-    await createPoll(world.id, question, options);
+    await createPoll(world.id, question, options, icons);
     setPolls(await listWorldPolls(world.id, profile.id));
   }
 
@@ -91,7 +92,7 @@ export function PollsPage({ profile, world }: PollsPageProps) {
                   <div className="poll-answer-list" role="group" aria-label={`Answers for ${poll.question}`}>
                     {poll.options.map((option, index) => (
                       <button className={`poll-answer ${selectedOption === option.id ? 'is-selected' : ''}`} type="button" key={option.id} aria-pressed={selectedOption === option.id} onClick={() => setSelectedOptions((current) => ({ ...current, [poll.id]: option.id }))}>
-                        <span className="option-letter">{String.fromCharCode(65 + index)}</span><span>{option.label}</span><span className="option-radio" />
+                        <span className={`poll-answer-icon tone-${index % 4}`}><PollOptionIcon name={option.icon} /></span><span>{option.label}</span><span className="option-radio" />
                       </button>
                     ))}
                   </div>
@@ -117,7 +118,7 @@ export function PollsPage({ profile, world }: PollsPageProps) {
                     const percentage = totalVotes ? Math.round((count / totalVotes) * 100) : 0;
                     return (
                       <div className="result-row" key={option.id}>
-                        <span>{option.label}</span><span className="result-track"><i style={{ width: `${percentage}%` }} /></span><strong>{percentage}%</strong>
+                        <span className="poll-result-label"><span className={`poll-answer-icon tone-${option.position % 4}`}><PollOptionIcon name={option.icon} size={16} /></span>{option.label}</span><span className="result-track"><i style={{ width: `${percentage}%` }} /></span><strong>{percentage}%</strong>
                       </div>
                     );
                   })}
