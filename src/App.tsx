@@ -32,7 +32,7 @@ import {
 import logoLockup from '../assets/logos/logo-lockup-1200.png';
 import mailboxImage from '../assets/foreground/mailbox.png';
 import betterTogetherArt from '../assets/logos/better-together-640.png';
-import { dailyPrompt, bedtimePrompt, journalEntries, participants as initialParticipants, quests, samplePoll } from './data';
+import { dailyPrompt, bedtimePrompt, journalEntries, participants as initialParticipants, pastPoll, quests, samplePoll } from './data';
 import { Character } from './components/Character';
 import { IslandScene } from './components/IslandScene';
 import { StatusDialog } from './components/StatusDialog';

@@ -9,3 +9,5 @@ yarn-debug.log*
 pnpm-debug.log*
 home_visual_reference.png
 other_screens.png
+
+What do we need to do to make this work for real? (Users can create quests, polls and Little Moments or choose from a selection of morning or nighttime prompts to send; users can schedule statuses so the other person can see what they are doing; timezone and other account info are saved; users go through a polished registration flow to create an account/sign in and then can enter a friend code to connect the other person)? Also how can we allow this web app to send notifications (e.g. at their configured morning and bedtimes for little moments)?
