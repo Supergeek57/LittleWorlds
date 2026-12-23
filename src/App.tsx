@@ -1,21 +1,31 @@
 import { useState } from 'react';
 import {
+  ArrowRight,
   BookHeart,
   Check,
   ChevronRight,
   CircleHelp,
   Clock3,
+  Flame,
+  Globe2,
+  Heart,
   House,
   ListChecks,
   Mail,
+  Map,
+  MapPin,
   Menu,
   Plus,
   Settings2,
   Sparkles,
+  Sun,
   Vote,
 } from 'lucide-react';
 import logoLockup from '../assets/logos/logo-lockup-1200.png';
+import mailboxImage from '../assets/foreground/mailbox.png';
+import betterTogetherArt from '../assets/logos/better-together-640.png';
 import { dailyPrompt, bedtimePrompt, journalEntries, quests, samplePoll } from './data';
+import { Character } from './components/Character';
 import { IslandScene } from './components/IslandScene';
 import type { PageId } from './types';
 
@@ -39,8 +49,8 @@ function App() {
         <span className="sidebar-caption">YOUR SHARED PLACE</span>
         <Navigation page={page} onNavigate={setPage} />
         <div className="sidebar-footer">
-          <span className="online-dot" />
-          <span>Just you two, for now</span>
+          <img className="sidebar-mantra" src={betterTogetherArt} alt="Better together" />
+          <span className="sidebar-status"><span className="online-dot" /> LOCAL PREVIEW</span>
         </div>
       </aside>
 
@@ -100,37 +110,66 @@ function HomePage({ onOpenMoments }: { onOpenMoments: () => void }) {
   return (
     <div className="home-page">
       <section className="home-heading">
-        <div>
-          <p className="eyebrow">A LITTLE PLACE FOR TWO</p>
-          <h1>Cloudberry Island</h1>
+        <div className="welcome-copy">
+          <p className="eyebrow welcome-eyebrow"><MapPin size={14} /> OUR LITTLE CORNER</p>
+          <h1>Welcome home, Miso!</h1>
+          <p className="home-subtitle">A little closer, wherever you are.</p>
         </div>
-        <div className="together-pill"><span className="online-dot" /> Together today</div>
+        <span className="world-map-chip"><Globe2 size={18} /> Cloudberry Island</span>
       </section>
 
       <div className="home-grid">
         <section className="scene-wrap" aria-label="Your shared island">
+          <div className="scene-heading">
+            <span className="location-pill"><MapPin size={14} /> HOME ISLAND</span>
+            <h2>Cloudberry Island</h2>
+          </div>
+          <span className="scene-map-mark" aria-hidden="true"><Map size={19} /></span>
           <IslandScene onOpenMoments={onOpenMoments} />
-          <div className="scene-caption"><span>YOUR ISLAND</span><span>Just the two of you <span aria-hidden="true">♡</span></span></div>
+          <div className="scene-caption">
+            <span>Your little corner of the world</span>
+            <span className="weather-pill"><Sun size={15} /> A lovely day</span>
+          </div>
         </section>
 
-        <aside className="home-side-content">
-          <section className="streak-strip">
-            <span className="streak-icon"><Sparkles size={20} /></span>
-            <div><p className="eyebrow">SHARED STREAK</p><strong>12 little days</strong></div>
-            <span className="streak-mark">✦</span>
+        <aside className="home-side-content" aria-label="Island updates">
+          <section className="people-panel side-panel">
+            <div className="side-panel-heading"><h2>Together here</h2><Heart size={21} /></div>
+            <div className="person-row">
+              <span className="person-avatar corgi-avatar"><Character species="corgi" pose="front" label="" /></span>
+              <span className="person-copy"><strong>Miso <small>You</small></strong><span><i className="presence-dot" /> On the island</span></span>
+              <ChevronRight size={19} />
+            </div>
+            <div className="person-row">
+              <span className="person-avatar cat-avatar"><Character species="cat" pose="threeQuarter" label="" /></span>
+              <span className="person-copy"><strong>Juniper <small>Your person</small></strong><span><i className="presence-dot is-away" /> Reading in the sun</span></span>
+              <ChevronRight size={19} />
+            </div>
           </section>
 
-          <button className="moment-entry" type="button" onClick={onOpenMoments}>
-            <span className="moment-entry-icon"><Mail size={21} /></span>
-            <span className="moment-entry-copy"><span className="eyebrow">IN YOUR MAILBOX</span><strong>A little moment is waiting</strong></span>
-            <ChevronRight size={19} />
+          <section className="streak-panel side-panel">
+            <div className="streak-heading">
+              <span className="flame-icon"><Flame size={25} fill="currentColor" /></span>
+              <span><strong>4-day streak</strong><small>Little days, side by side</small></span>
+            </div>
+            <div className="week-grid" aria-label="Four days of shared activity this week">
+              {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => (
+                <span className="week-day" key={`${day}-${index}`}>
+                  <span>{day}</span>
+                  <i className={index < 3 ? 'is-done' : index === 3 ? 'is-today' : ''}>{index < 3 ? <Check size={13} /> : index === 3 ? <Sparkles size={13} /> : null}</i>
+                </span>
+              ))}
+            </div>
+          </section>
+
+          <button className="mailbox-panel" type="button" onClick={onOpenMoments}>
+            <span className="mailbox-copy">
+              <span className="delivery-label"><i /> 1 NEW DELIVERY</span>
+              <strong>Island mailbox</strong>
+              <span className="mailbox-link">Open mailbox <ArrowRight size={15} /></span>
+            </span>
+            <img src={mailboxImage} alt="" />
           </button>
-
-          <section className="today-note">
-            <div className="section-label-row"><span className="eyebrow">TODAY, TOGETHER</span><span className="tiny-dot" /></div>
-            <p>Juniper is reading in the sun. Miso's hoping for a walk.</p>
-            <span className="note-time"><Clock3 size={13} /> Updated just now</span>
-          </section>
         </aside>
       </div>
     </div>
