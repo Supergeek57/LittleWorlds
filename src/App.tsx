@@ -125,9 +125,14 @@ function PreviewApp({
 
     lastCelebrationKey.current = celebrationKey;
     setCelebrationActive(true);
+  }, [celebrationKey, page]);
+
+  useEffect(() => {
+    if (!celebrationActive) return;
+
     const timeoutId = window.setTimeout(() => setCelebrationActive(false), 2400);
     return () => window.clearTimeout(timeoutId);
-  }, [celebrationKey, page]);
+  }, [celebrationActive, celebrationKey]);
 
   useEffect(() => {
     if (!profile) return;

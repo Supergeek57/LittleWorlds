@@ -46,6 +46,7 @@ export interface CreateQuestInput {
 }
 
 const questFields = 'id, world_id, sender_id, recipient_id, title, description, category, due_at, completed_at, completed_by, created_at, updated_at';
+const recentQuestNotificationCutoff = () => new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
 export async function listWorldQuests(worldId: string): Promise<QuestRecord[]> {
   const { data, error } = await getSupabaseClient()
@@ -89,6 +90,7 @@ export async function listQuestNotifications(userId: string): Promise<QuestNotif
     .select('id, user_id, world_id, kind, title, body, payload, read_at, created_at')
     .eq('user_id', userId)
     .eq('kind', 'quest')
+    .gte('created_at', recentQuestNotificationCutoff())
     .order('created_at', { ascending: false })
     .limit(10);
 
@@ -103,6 +105,7 @@ export async function listUnreadQuestNotifications(userId: string): Promise<Ques
     .eq('user_id', userId)
     .eq('kind', 'quest')
     .is('read_at', null)
+    .gte('created_at', recentQuestNotificationCutoff())
     .order('created_at', { ascending: false })
     .limit(10);
 
