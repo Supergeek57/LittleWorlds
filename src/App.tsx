@@ -369,7 +369,7 @@ function PollsPage() {
         <div className="poll-vote-status">
           <span className="vote-avatar vote-one"><Heart size={14} /></span>
           <span className="vote-avatar vote-two"><Heart size={14} /></span>
-          <p>{selectedOption ? 'You voted! Waiting for your friend…' : 'Choose your favourite. Your pick stays private until both vote.'}</p>
+          <p>{selectedOption ? 'You voted! Waiting for your friend…' : 'Choose your favourite. Private until both vote.'}</p>
         </div>
       </section>
       <section className="past-polls-section">
