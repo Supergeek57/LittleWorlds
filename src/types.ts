@@ -11,6 +11,35 @@ export type CharacterPose =
   | 'surprised'
   | 'sleeping';
 
+export type ParticipantStatus =
+  | 'Available'
+  | 'At work'
+  | 'Taking a break'
+  | 'Out for a walk'
+  | 'Do not disturb'
+  | 'Sleeping';
+
+export type IslandAmbience = 'day' | 'sunset' | 'night';
+
+export interface StatusSchedule {
+  status: ParticipantStatus;
+  days: number[];
+  startTime: string;
+  endTime: string;
+}
+
+export interface ParticipantPreview {
+  id: string;
+  displayName: string;
+  relationship: string;
+  species: CharacterSpecies;
+  pose: CharacterPose;
+  timeZone: string;
+  status: ParticipantStatus;
+  statusNote: string;
+  schedule: StatusSchedule | null;
+}
+
 export interface QuestPreview {
   id: string;
   title: string;

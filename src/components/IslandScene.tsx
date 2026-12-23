@@ -1,35 +1,123 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import mailboxImage from '../../assets/foreground/mailbox.png';
 import islandImage from '../../assets/background/cloudberry.jpeg';
+import { getParticipantStatus } from '../services/participantStatus';
 import { Character } from './Character';
+import type { IslandAmbience, ParticipantPreview } from '../types';
 
 interface IslandSceneProps {
+  participants: ParticipantPreview[];
+  ambience: IslandAmbience;
+  now: Date;
+  celebrationKey: number;
+  onEditStatus: (participantId: string) => void;
   onOpenMoments: () => void;
 }
 
-export function IslandScene({ onOpenMoments }: IslandSceneProps) {
+interface MailboxPosition {
+  left: number;
+  top: number;
+  size: number;
+}
+
+function getMailboxPosition(scene: HTMLDivElement, background: HTMLImageElement): MailboxPosition | null {
+  const { width: sceneWidth, height: sceneHeight } = scene.getBoundingClientRect();
+  const { naturalWidth, naturalHeight } = background;
+
+  if (!sceneWidth || !sceneHeight || !naturalWidth || !naturalHeight) return null;
+
+  const scale = Math.max(sceneWidth / naturalWidth, sceneHeight / naturalHeight);
+  const imageWidth = naturalWidth * scale;
+  const imageHeight = naturalHeight * scale;
+  const imageLeft = (sceneWidth - imageWidth) * 0.5;
+  const imageTop = (sceneHeight - imageHeight) * 0.59;
+  const size = Math.min(126, Math.max(88, imageWidth * 0.12));
+
+  // Keep the mailbox base anchored to the same grass point in the source art as cover crops change.
+  return {
+    left: imageLeft + imageWidth * 0.64 - size * 0.5,
+    top: imageTop + imageHeight * 0.67 - size * 0.9,
+    size,
+  };
+}
+
+export function IslandScene({ participants, ambience, now, celebrationKey, onEditStatus, onOpenMoments }: IslandSceneProps) {
   const [celebrating, setCelebrating] = useState(false);
+  const [mailboxPosition, setMailboxPosition] = useState<MailboxPosition | null>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const backgroundRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const background = backgroundRef.current;
+    if (!scene || !background) return;
+
+    const updatePosition = () => {
+      const position = getMailboxPosition(scene, background);
+      if (position) setMailboxPosition(position);
+    };
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updatePosition);
+
+    observer?.observe(scene);
+    background.addEventListener('load', updatePosition);
+    updatePosition();
+
+    return () => {
+      observer?.disconnect();
+      background.removeEventListener('load', updatePosition);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (celebrationKey === 0) return;
+
+    setCelebrating(true);
+    const timeoutId = window.setTimeout(() => setCelebrating(false), 2400);
+    return () => window.clearTimeout(timeoutId);
+  }, [celebrationKey]);
 
   return (
-    <div className="island-scene" aria-label="Cloudberry Island">
-      <img className="island-background" src={islandImage} alt="" />
+    <div ref={sceneRef} className={`island-scene ambience-${ambience}`} aria-label={`Cloudberry Island at ${ambience === 'sunset' ? 'golden hour' : ambience}`}>
+      <img ref={backgroundRef} className="island-background" src={islandImage} alt="" />
+      <div className="ambience-overlay" aria-hidden="true" />
+      {participants.map((participant) => {
+        const status = getParticipantStatus(participant, now);
+
+        return (
+          <button
+            className={`scene-character scene-character-${participant.species} ${celebrating ? 'is-celebrating' : ''}`}
+            type="button"
+            key={participant.id}
+            onClick={() => onEditStatus(participant.id)}
+            aria-label={`View and update ${participant.displayName}'s status: ${status}`}
+          >
+            <Character
+              species={participant.species}
+              pose={celebrating ? 'celebrating' : participant.pose}
+              label={`${participant.displayName}, ${status}`}
+            />
+          </button>
+        );
+      })}
+      {celebrating && (
+        <div className="celebration-sparkles" aria-hidden="true">
+          <span className="celebration-sparkle sparkle-a">✦</span>
+          <span className="celebration-sparkle sparkle-b">✧</span>
+          <span className="celebration-sparkle sparkle-c">✦</span>
+          <span className="celebration-sparkle sparkle-d">✧</span>
+        </div>
+      )}
       <button
-        className="scene-character scene-character-corgi"
+        className="mailbox-button"
         type="button"
-        onClick={() => setCelebrating((value) => !value)}
-        aria-label="Say hello to Miso"
+        onClick={onOpenMoments}
+        aria-label="Open Little Moments"
+        style={mailboxPosition ? {
+          left: mailboxPosition.left,
+          top: mailboxPosition.top,
+          width: mailboxPosition.size,
+        } : { visibility: 'hidden' }}
       >
-        <Character species="corgi" pose={celebrating ? 'celebrating' : 'front'} label="Miso the corgi" />
-      </button>
-      <button
-        className="scene-character scene-character-cat"
-        type="button"
-        onClick={() => setCelebrating((value) => !value)}
-        aria-label="Say hello to Juniper"
-      >
-        <Character species="cat" pose={celebrating ? 'celebrating' : 'threeQuarter'} label="Juniper the cat" />
-      </button>
-      <button className="mailbox-button" type="button" onClick={onOpenMoments} aria-label="Open Little Moments">
         <img src={mailboxImage} alt="" />
         <span className="mailbox-dot" aria-hidden="true" />
       </button>

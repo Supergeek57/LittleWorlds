@@ -1,4 +1,29 @@
-import type { JournalEntryPreview, QuestPreview } from './types';
+import type { JournalEntryPreview, ParticipantPreview, QuestPreview } from './types';
+
+export const participants: ParticipantPreview[] = [
+  {
+    id: 'miso',
+    displayName: 'Miso',
+    relationship: 'You',
+    species: 'corgi',
+    pose: 'front',
+    timeZone: 'America/Los_Angeles',
+    status: 'Available',
+    statusNote: 'On the island',
+    schedule: { status: 'At work', days: [1, 2, 3, 4, 5], startTime: '09:00', endTime: '18:00' },
+  },
+  {
+    id: 'juniper',
+    displayName: 'Juniper',
+    relationship: 'Your person',
+    species: 'cat',
+    pose: 'threeQuarter',
+    timeZone: 'America/New_York',
+    status: 'Available',
+    statusNote: 'Reading in the sun',
+    schedule: null,
+  },
+];
 
 export const quests: QuestPreview[] = [
   { id: 'walk', title: 'Take the long way home', category: 'Daily', dueLabel: 'Today', completed: false },

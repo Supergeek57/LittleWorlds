@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   BookHeart,
@@ -7,7 +7,6 @@ import {
   CircleHelp,
   Clock3,
   Flame,
-  Globe2,
   Heart,
   House,
   ListChecks,
@@ -15,19 +14,23 @@ import {
   Map,
   MapPin,
   Menu,
+  Moon,
   Plus,
   Settings2,
   Sparkles,
   Sun,
+  Sunset,
   Vote,
 } from 'lucide-react';
 import logoLockup from '../assets/logos/logo-lockup-1200.png';
 import mailboxImage from '../assets/foreground/mailbox.png';
 import betterTogetherArt from '../assets/logos/better-together-640.png';
-import { dailyPrompt, bedtimePrompt, journalEntries, quests, samplePoll } from './data';
+import { dailyPrompt, bedtimePrompt, journalEntries, participants as initialParticipants, quests, samplePoll } from './data';
 import { Character } from './components/Character';
 import { IslandScene } from './components/IslandScene';
-import type { PageId } from './types';
+import { StatusDialog } from './components/StatusDialog';
+import { formatSchedule, getIslandAmbience, getParticipantStatus, isScheduleActive } from './services/participantStatus';
+import type { IslandAmbience, PageId, ParticipantPreview } from './types';
 
 const navigation: { id: PageId; label: string; icon: typeof House }[] = [
   { id: 'home', label: 'Home', icon: House },
@@ -39,6 +42,25 @@ const navigation: { id: PageId; label: string; icon: typeof House }[] = [
 
 function App() {
   const [page, setPage] = useState<PageId>('home');
+  const [participants, setParticipants] = useState(initialParticipants);
+  const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
+  const [celebrationKey, setCelebrationKey] = useState(0);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNow(new Date()), 60_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  const ambience = getIslandAmbience(participants.map(({ timeZone }) => timeZone), now);
+  const editingParticipant = participants.find(({ id }) => id === editingParticipantId);
+
+  function saveParticipant(updatedParticipant: ParticipantPreview) {
+    setParticipants((currentParticipants) => currentParticipants.map((participant) => (
+      participant.id === updatedParticipant.id ? updatedParticipant : participant
+    )));
+    setEditingParticipantId(null);
+  }
 
   return (
     <div className="app-shell min-h-svh">
@@ -67,8 +89,17 @@ function App() {
         </header>
 
         <main className="page-content">
-          {page === 'home' && <HomePage onOpenMoments={() => setPage('moments')} />}
-          {page === 'quests' && <QuestsPage />}
+          {page === 'home' && (
+            <HomePage
+              participants={participants}
+              now={now}
+              ambience={ambience}
+              celebrationKey={celebrationKey}
+              onEditStatus={setEditingParticipantId}
+              onOpenMoments={() => setPage('moments')}
+            />
+          )}
+          {page === 'quests' && <QuestsPage onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
           {page === 'polls' && <PollsPage />}
           {page === 'moments' && <MomentsPage />}
           {page === 'more' && <MorePage />}
@@ -78,6 +109,15 @@ function App() {
       <nav className="mobile-nav" aria-label="Main navigation">
         <Navigation page={page} onNavigate={setPage} />
       </nav>
+
+      {editingParticipant && (
+        <StatusDialog
+          key={editingParticipant.id}
+          participant={editingParticipant}
+          onClose={() => setEditingParticipantId(null)}
+          onSave={saveParticipant}
+        />
+      )}
     </div>
   );
 }
@@ -106,7 +146,23 @@ function Navigation({ page, onNavigate }: NavigationProps) {
   );
 }
 
-function HomePage({ onOpenMoments }: { onOpenMoments: () => void }) {
+interface HomePageProps {
+  participants: ParticipantPreview[];
+  now: Date;
+  ambience: IslandAmbience;
+  celebrationKey: number;
+  onEditStatus: (participantId: string) => void;
+  onOpenMoments: () => void;
+}
+
+function HomePage({ participants, now, ambience, celebrationKey, onEditStatus, onOpenMoments }: HomePageProps) {
+  const AmbienceIcon = ambience === 'night' ? Moon : ambience === 'sunset' ? Sunset : Sun;
+  const ambienceLabel = ambience === 'night'
+    ? 'Night for both'
+    : ambience === 'sunset'
+      ? 'Golden hour'
+      : 'Day for both';
+
   return (
     <div className="home-page">
       <section className="home-heading">
@@ -115,36 +171,57 @@ function HomePage({ onOpenMoments }: { onOpenMoments: () => void }) {
           <h1>Welcome home, Miso!</h1>
           <p className="home-subtitle">A little closer, wherever you are.</p>
         </div>
-        <span className="world-map-chip"><Globe2 size={18} /> Cloudberry Island</span>
       </section>
 
       <div className="home-grid">
         <section className="scene-wrap" aria-label="Your shared island">
           <div className="scene-heading">
-            <span className="location-pill"><MapPin size={14} /> HOME ISLAND</span>
-            <h2>Cloudberry Island</h2>
+            <span className="location-pill"><MapPin size={14} /> CLOUDBERRY ISLAND</span>
           </div>
           <span className="scene-map-mark" aria-hidden="true"><Map size={19} /></span>
-          <IslandScene onOpenMoments={onOpenMoments} />
+          <IslandScene
+            participants={participants}
+            ambience={ambience}
+            now={now}
+            celebrationKey={celebrationKey}
+            onEditStatus={onEditStatus}
+            onOpenMoments={onOpenMoments}
+          />
           <div className="scene-caption">
-            <span>Your little corner of the world</span>
-            <span className="weather-pill"><Sun size={15} /> A lovely day</span>
+            <span className="weather-pill"><AmbienceIcon size={15} /> {ambienceLabel}</span>
           </div>
         </section>
 
         <aside className="home-side-content" aria-label="Island updates">
           <section className="people-panel side-panel">
             <div className="side-panel-heading"><h2>Together here</h2><Heart size={21} /></div>
-            <div className="person-row">
-              <span className="person-avatar corgi-avatar"><Character species="corgi" pose="front" label="" /></span>
-              <span className="person-copy"><strong>Miso <small>You</small></strong><span><i className="presence-dot" /> On the island</span></span>
-              <ChevronRight size={19} />
-            </div>
-            <div className="person-row">
-              <span className="person-avatar cat-avatar"><Character species="cat" pose="threeQuarter" label="" /></span>
-              <span className="person-copy"><strong>Juniper <small>Your person</small></strong><span><i className="presence-dot is-away" /> Reading in the sun</span></span>
-              <ChevronRight size={19} />
-            </div>
+            {participants.map((participant) => {
+              const isScheduled = participant.schedule
+                && isScheduleActive(participant.schedule, participant.timeZone, now);
+              const status = getParticipantStatus(participant, now);
+              const statusDetail = isScheduled && participant.schedule
+                ? formatSchedule(participant.schedule)
+                : participant.statusNote;
+
+              return (
+                <button
+                  className="person-row"
+                  type="button"
+                  key={participant.id}
+                  onClick={() => onEditStatus(participant.id)}
+                  aria-label={`View and update ${participant.displayName}'s status`}
+                >
+                  <span className={`person-avatar ${participant.species}-avatar`}>
+                    <Character species={participant.species} pose={participant.pose} label="" />
+                  </span>
+                  <span className="person-copy">
+                    <strong>{participant.displayName} <small>{participant.relationship}</small></strong>
+                    <span><i className={`presence-dot ${isScheduled ? 'is-away' : ''}`} /> {status}{statusDetail ? ` · ${statusDetail}` : ''}</span>
+                  </span>
+                  <ChevronRight size={19} />
+                </button>
+              );
+            })}
           </section>
 
           <section className="streak-panel side-panel">
@@ -185,20 +262,33 @@ function PageHeading({ eyebrow, title, action }: { eyebrow: string; title: strin
   );
 }
 
-function QuestsPage() {
+function QuestsPage({ onQuestCompleted }: { onQuestCompleted: () => void }) {
+  const [completedQuestIds, setCompletedQuestIds] = useState(
+    () => quests.filter((quest) => quest.completed).map(({ id }) => id),
+  );
+
+  function completeQuest(questId: string) {
+    if (completedQuestIds.includes(questId)) return;
+    setCompletedQuestIds((currentIds) => [...currentIds, questId]);
+    onQuestCompleted();
+  }
+
+  const openQuests = quests.filter((quest) => !completedQuestIds.includes(quest.id));
+  const completedQuests = quests.filter((quest) => completedQuestIds.includes(quest.id));
+
   return (
     <div className="standard-page">
       <PageHeading eyebrow="LITTLE PLANS, SIDE BY SIDE" title="Quests" action="Create a quest" />
       <div className="filter-row" role="group" aria-label="Quest filters">
-        <button className="filter-chip selected" type="button">All <span>3</span></button>
+        <button className="filter-chip selected" type="button">All <span>{quests.length}</span></button>
         <button className="filter-chip" type="button">For today</button>
         <button className="filter-chip" type="button">Together</button>
       </div>
       <section className="list-section">
-        <div className="section-label-row"><h2>On our minds</h2><span className="section-count">2 open</span></div>
-        {quests.filter((quest) => !quest.completed).map((quest) => (
+        <div className="section-label-row"><h2>On our minds</h2><span className="section-count">{openQuests.length} open</span></div>
+        {openQuests.map((quest) => (
           <article className="quest-row" key={quest.id}>
-            <button className="check-button" type="button" aria-label={`Mark ${quest.title} complete`}><Check size={15} /></button>
+            <button className="check-button" type="button" onClick={() => completeQuest(quest.id)} aria-label={`Mark ${quest.title} complete`}><Check size={15} /></button>
             <div className="quest-copy"><h3>{quest.title}</h3><span>{quest.category} <span aria-hidden="true">·</span> {quest.dueLabel}</span></div>
             <span className="quest-shared" aria-label="Shared quest"><Sparkles size={15} /></span>
           </article>
@@ -206,10 +296,10 @@ function QuestsPage() {
       </section>
       <section className="list-section completed-section">
         <div className="section-label-row"><h2>Done together</h2><span className="section-count">A small win</span></div>
-        {quests.filter((quest) => quest.completed).map((quest) => (
+        {completedQuests.map((quest) => (
           <article className="quest-row is-completed" key={quest.id}>
             <span className="check-button checked"><Check size={15} /></span>
-            <div className="quest-copy"><h3>{quest.title}</h3><span>Saved to your journal</span></div>
+            <div className="quest-copy"><h3>{quest.title}</h3><span>Celebration on the island</span></div>
           </article>
         ))}
       </section>
