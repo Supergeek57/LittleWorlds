@@ -223,9 +223,8 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .quest-copy h3 { margin: 0; color: #33105b; font-size: 14px; font-weight: 900; line-height: 1.25; }
 .quest-copy p { margin: 3px 0 0; color: #776685; font-size: 11px; line-height: 1.35; }
 .quest-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 9px; }
-.scope-label { padding: 5px 9px; border-radius: 999px; color: #563283; background: #f0e5f7; font-size: 10px; font-weight: 850; }
-.scope-label.personal { color: #7d528c; background: #f6e8f4; }
-.completed-label { color: #4a8051; background: #e6f1e2; }
+.quest-direction-label { padding: 5px 9px; border-radius: 999px; color: #563283; background: #f0e5f7; font-size: 10px; font-weight: 850; }
+.quest-direction-label.sent { color: #7d528c; background: #f6e8f4; }
 .quest-complete { width: 25px; height: 25px; display: grid; place-items: center; border: 1.5px solid #c8b9d5; border-radius: 50%; color: transparent; background: #fff; }
 .quest-complete:hover { border-color: #8650bc; color: #8650bc; background: #f5edfb; }
 .quest-card.is-completed { background: #f7f4f9; box-shadow: none; }
@@ -233,6 +232,29 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .completed-section { margin-top: 28px; }
 .list-empty { margin: 12px 0; padding: 20px; border: 1px dashed #ded1e6; border-radius: 16px; color: #766383; text-align: center; }
 .add-quest-button { min-height: 46px; margin: 18px auto 0; padding: 0 28px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; color: #fff; background: #7136b2; box-shadow: 0 8px 18px rgb(87 42 137 / 18%); font-size: 13px; font-weight: 850; }
+.quest-tabs .filter-chip { min-width: 116px; justify-content: center; gap: 7px; }
+.quest-meta-line { margin-top: 5px; display: block; color: #86748f; font-size: 10px; font-weight: 750; }
+.waiting-label { color: #8a7a95; font-size: 10px; font-weight: 800; }
+.quest-notifications { margin: 0 0 22px; padding: 13px 15px; border: 1px solid #e8def0; border-radius: 16px; background: linear-gradient(110deg, #f8f1fc, #fffafb); }
+.quest-notifications .section-label-row { margin-bottom: 5px; }
+.quest-notifications h2 { margin: 0; color: #442060; font-size: 13px; font-weight: 900; }
+.quest-notification { margin: 7px 0 0; display: flex; align-items: flex-start; gap: 8px; color: #685574; font-size: 11px; line-height: 1.4; }
+.notification-dot { width: 7px; height: 7px; margin-top: 4px; flex: 0 0 auto; border-radius: 50%; background: #9a65bd; }
+.quest-loading { margin: 10px 0; color: #766383; font-size: 12px; text-align: center; }
+.quest-error { margin: 12px 0; }
+.quest-toast { position: fixed; z-index: 45; top: max(12px, env(safe-area-inset-top)); right: 12px; left: 12px; width: min(100% - 24px, 560px); margin: 0 auto; padding: 13px 12px 13px 15px; display: flex; align-items: center; gap: 12px; border: 1px solid #e6d9ee; border-radius: 16px; color: #3d2057; background: rgb(255 254 255 / 97%); box-shadow: 0 12px 32px rgb(47 27 60 / 18%); }
+.quest-toast-copy { min-width: 0; flex: 1; }
+.quest-toast-copy strong { display: block; color: #35105f; font-size: 12px; font-weight: 900; }
+.quest-toast-copy p { margin: 3px 0 0; color: #705f7c; font-size: 11px; line-height: 1.35; }
+.quest-toast-open { padding: 7px 9px; border: 0; border-radius: 10px; color: #61358b; background: #f0e6f8; font-size: 10px; font-weight: 850; white-space: nowrap; }
+.quest-toast-close { width: 28px; height: 28px; flex: 0 0 auto; border: 0; border-radius: 9px; color: #806b90; background: transparent; font-size: 20px; }
+.quest-composer { width: min(100%, 520px); max-height: min(92svh, 760px); overflow-y: auto; padding: 23px; border: 1px solid #eee4f3; border-radius: 22px; color: var(--ink); background: #fffefe; box-shadow: 0 24px 80px rgb(35 18 51 / 25%); }
+.quest-composer .dialog-heading { margin-bottom: 12px; }
+.quest-composer .dialog-heading h2 { margin: 4px 0 0; color: var(--ink); font-size: 25px; font-weight: 900; }
+.quest-composer .auth-form textarea, .quest-composer .auth-form select { width: 100%; min-height: 43px; padding: 9px 11px; border: 1px solid #e8deee; border-radius: 11px; color: #40255b; background: #fff; font: inherit; font-size: 14px; resize: vertical; }
+.quest-composer .auth-form textarea:focus-visible, .quest-composer .auth-form select:focus-visible { outline: 3px solid rgb(128 81 188 / 24%); border-color: #9c72c7; }
+.quest-composer-actions { margin-top: 9px; display: flex; justify-content: flex-end; gap: 9px; }
+.quest-composer-actions button { min-width: 110px; }
 .active-poll-panel { padding: 19px; border-color: #ebdff0; border-radius: 21px; background: linear-gradient(140deg, #fffafe, #f8f2fb); box-shadow: 0 10px 24px rgb(66 37 88 / 7%); }
 .active-poll-label { padding: 6px 11px; border-radius: 999px; color: #fff; background: #8b51c2; font-size: 10px; font-weight: 850; }
 .active-poll-panel h2 { margin: 18px 0 13px; color: #35105f; font-size: 20px; font-weight: 900; }
@@ -321,8 +343,12 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
   .quest-art { width: 40px; height: 42px; border-radius: 13px; }
   .quest-copy h3 { font-size: 12px; }
   .quest-copy p { font-size: 10px; }
-  .scope-label { padding: 4px 7px; font-size: 9px; }
+  .quest-direction-label { padding: 4px 7px; font-size: 9px; }
   .quest-actions { gap: 6px; }
+  .quest-tabs .filter-chip { min-width: 104px; }
+  .quest-toast { align-items: flex-start; gap: 7px; padding: 11px; }
+  .quest-toast-open { align-self: center; }
+  .quest-composer { padding: 18px; border-radius: 18px; }
   .moment-prompt-card { min-height: 130px; padding: 13px; grid-template-columns: 41px minmax(0, 1fr) 17px; gap: 10px; }
   .moment-kind-icon { width: 41px; height: 41px; }
   .moment-card-copy strong { font-size: 14px; }

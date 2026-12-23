@@ -71,16 +71,6 @@ export interface WorldSnapshot {
   members: WorldMemberProfile[];
 }
 
-export interface QuestPreview {
-  id: string;
-  title: string;
-  description: string;
-  category: 'Daily' | 'Weekly' | 'Special';
-  scope: 'Shared' | 'Personal';
-  dueLabel: string;
-  completed: boolean;
-}
-
 export interface JournalEntryPreview {
   id: string;
   type: 'Little Moment' | 'Quest' | 'Poll';

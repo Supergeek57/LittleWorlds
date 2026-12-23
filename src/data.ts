@@ -1,4 +1,4 @@
-import type { JournalEntryPreview, ParticipantPreview, QuestPreview } from './types';
+import type { JournalEntryPreview, ParticipantPreview } from './types';
 
 export const participants: ParticipantPreview[] = [
   {
@@ -27,13 +27,6 @@ export const participants: ParticipantPreview[] = [
     statusNote: 'Reading in the sun',
     schedule: null,
   },
-];
-
-export const quests: QuestPreview[] = [
-  { id: 'walk', title: 'Plan our next trip', description: 'Dream big and pick a place.', category: 'Special', scope: 'Shared', dueLabel: 'Whenever', completed: false },
-  { id: 'recipe', title: 'Try a new coffee shop', description: 'Find a cozy cafe nearby.', category: 'Daily', scope: 'Personal', dueLabel: 'Today', completed: false },
-  { id: 'plants', title: 'Water the plants', description: 'Keep our island blooming.', category: 'Daily', scope: 'Shared', dueLabel: 'Today', completed: false },
-  { id: 'photo', title: 'Take a weekend photo', description: 'Capture one little moment.', category: 'Weekly', scope: 'Personal', dueLabel: 'By Sunday', completed: true },
 ];
 
 export const journalEntries: JournalEntryPreview[] = [

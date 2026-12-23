@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   BookHeart,
   BookOpen,
-  Camera,
   Check,
   ChevronRight,
   Cookie,
@@ -20,7 +19,6 @@ import {
   Moon,
   Palette,
   Plus,
-  Sprout,
   Settings2,
   Sparkles,
   Star,
@@ -32,13 +30,15 @@ import {
 import logoLockup from '../assets/logos/logo-lockup-1200.png';
 import mailboxImage from '../assets/foreground/mailbox.png';
 import betterTogetherArt from '../assets/logos/better-together-640.png';
-import { dailyPrompt, bedtimePrompt, journalEntries, participants as initialParticipants, pastPoll, quests, samplePoll } from './data';
+import { dailyPrompt, bedtimePrompt, journalEntries, participants as initialParticipants, pastPoll, samplePoll } from './data';
 import { Character } from './components/Character';
 import { AuthGate, type AuthenticatedContext } from './components/AuthGate';
 import { IslandScene } from './components/IslandScene';
+import { QuestsPage } from './components/QuestsPage';
 import { StatusDialog } from './components/StatusDialog';
 import { isSupabaseConfigured } from './lib/supabase';
 import { formatSchedule, getIslandAmbience, getParticipantStatus, isScheduleActive } from './services/participantStatus';
+import { listUnreadQuestNotifications, markQuestNotificationRead, subscribeToQuestNotifications, type QuestNotification } from './services/quests';
 import type { AccountProfile, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
 
 const navigation: { id: PageId; label: string; icon: typeof House }[] = [
@@ -111,15 +111,58 @@ function PreviewApp({
   const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [celebrationActive, setCelebrationActive] = useState(false);
+  const [questToast, setQuestToast] = useState<QuestNotification | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const lastCelebrationKey = useRef(0);
+  const handledQuestNotifications = useRef(new Set<string>());
 
   useEffect(() => {
-    if (celebrationKey === 0) return;
+    if (page !== 'home' || celebrationKey === 0 || celebrationKey === lastCelebrationKey.current) return;
 
+    lastCelebrationKey.current = celebrationKey;
     setCelebrationActive(true);
     const timeoutId = window.setTimeout(() => setCelebrationActive(false), 2400);
     return () => window.clearTimeout(timeoutId);
-  }, [celebrationKey]);
+  }, [celebrationKey, page]);
+
+  useEffect(() => {
+    if (!profile) return;
+
+    let active = true;
+    const handleNotification = (notification: QuestNotification) => {
+      if (handledQuestNotifications.current.has(notification.id)) return;
+      handledQuestNotifications.current.add(notification.id);
+      setQuestToast(notification);
+      if (notification.payload?.event === 'quest_completed') {
+        setCelebrationKey((key) => key + 1);
+      }
+      void markQuestNotificationRead(notification.id).catch(() => undefined);
+    };
+
+    listUnreadQuestNotifications(profile.id)
+      .then((unreadNotifications) => {
+        if (!active || unreadNotifications.length === 0) return;
+        unreadNotifications.forEach((notification) => handledQuestNotifications.current.add(notification.id));
+        setQuestToast(unreadNotifications[0]);
+        if (unreadNotifications.some((notification) => notification.payload?.event === 'quest_completed')) {
+          setCelebrationKey((key) => key + 1);
+        }
+        void Promise.all(unreadNotifications.map(({ id }) => markQuestNotificationRead(id))).catch(() => undefined);
+      })
+      .catch(() => undefined);
+
+    const unsubscribe = subscribeToQuestNotifications(profile.id, handleNotification);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [profile?.id]);
+
+  useEffect(() => {
+    if (!questToast) return;
+    const timeoutId = window.setTimeout(() => setQuestToast(null), 9000);
+    return () => window.clearTimeout(timeoutId);
+  }, [questToast?.id]);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setNow(new Date()), 60_000);
@@ -174,7 +217,7 @@ function PreviewApp({
               onOpenMoments={() => setPage('moments')}
             />
           )}
-          {page === 'quests' && <QuestsPage onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
+          {page === 'quests' && <QuestsPage profile={profile} world={world} onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
           {page === 'polls' && <PollsPage />}
           {page === 'moments' && <MomentsPage onOpenJournal={() => setPage('journal')} />}
           {page === 'more' && <MorePage onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
@@ -185,6 +228,14 @@ function PreviewApp({
       <nav className="mobile-nav" aria-label="Main navigation">
         <Navigation page={page} onNavigate={setPage} />
       </nav>
+
+      {questToast && (
+        <aside className="quest-toast" role="status" aria-live="polite">
+          <div className="quest-toast-copy"><strong>{questToast.title}</strong><p>{questToast.body}</p></div>
+          <button type="button" className="quest-toast-open" onClick={() => { setQuestToast(null); setPage('quests'); }}>Open quests</button>
+          <button type="button" className="quest-toast-close" aria-label="Dismiss notification" onClick={() => setQuestToast(null)}>×</button>
+        </aside>
+      )}
 
       {editingParticipant && (
         <StatusDialog
@@ -361,60 +412,6 @@ function PageHeading({ title, subtitle, action }: { title: string; subtitle?: st
       <div><h1>{title}</h1>{subtitle && <p className="page-subtitle">{subtitle}</p>}</div>
       {action && <button className="icon-action" type="button" aria-label={action}><Plus size={19} /></button>}
     </header>
-  );
-}
-
-function QuestsPage({ onQuestCompleted }: { onQuestCompleted: () => void }) {
-  const [filter, setFilter] = useState<'All' | 'Shared' | 'Personal'>('All');
-  const [completedQuestIds, setCompletedQuestIds] = useState(
-    () => quests.filter((quest) => quest.completed).map(({ id }) => id),
-  );
-
-  function completeQuest(questId: string) {
-    if (completedQuestIds.includes(questId)) return;
-    setCompletedQuestIds((currentIds) => [...currentIds, questId]);
-    onQuestCompleted();
-  }
-
-  const filteredQuests = quests.filter((quest) => filter === 'All' || quest.scope === filter);
-  const openQuests = filteredQuests.filter((quest) => !completedQuestIds.includes(quest.id));
-  const completedQuests = filteredQuests.filter((quest) => completedQuestIds.includes(quest.id));
-
-  return (
-    <div className="standard-page quests-page">
-      <PageHeading title="Quests" subtitle="Tackle adventures together!" />
-      <div className="filter-row segmented-filters" role="group" aria-label="Quest filters">
-        {(['All', 'Shared', 'Personal'] as const).map((option) => (
-          <button className={`filter-chip ${filter === option ? 'selected' : ''}`} type="button" key={option} aria-pressed={filter === option} onClick={() => setFilter(option)}>
-            {option}{option === 'All' && <span>{quests.length}</span>}
-          </button>
-        ))}
-      </div>
-      <section className="list-section">
-        <div className="section-label-row"><h2>On our minds</h2><span className="section-count">{openQuests.length} open</span></div>
-        {openQuests.map((quest) => (
-          <article className="quest-card" key={quest.id}>
-            <span className={`quest-art quest-art-${quest.category.toLowerCase()}`}>
-              {quest.category === 'Daily' ? <Sprout size={24} /> : quest.category === 'Weekly' ? <Camera size={24} /> : <Star size={24} />}
-            </span>
-            <div className="quest-copy"><h3>{quest.title}</h3><p>{quest.description}</p></div>
-            <div className="quest-actions"><span className={`scope-label ${quest.scope.toLowerCase()}`}>{quest.scope}</span><button className="quest-complete" type="button" onClick={() => completeQuest(quest.id)} aria-label={`Mark ${quest.title} complete`}><Check size={16} /></button></div>
-          </article>
-        ))}
-        {openQuests.length === 0 && <p className="list-empty">Nothing here just yet.</p>}
-      </section>
-      <section className="list-section completed-section">
-        <div className="section-label-row"><h2>Done together</h2><span className="section-count">A small win</span></div>
-        {completedQuests.map((quest) => (
-          <article className="quest-card is-completed" key={quest.id}>
-            <span className="quest-art quest-art-done"><Check size={22} /></span>
-            <div className="quest-copy"><h3>{quest.title}</h3><p>Saved to your shared journal</p></div>
-            <span className="scope-label completed-label">Done</span>
-          </article>
-        ))}
-      </section>
-      <button className="add-quest-button" type="button"><Plus size={19} /> Add a quest</button>
-    </div>
   );
 }
 
