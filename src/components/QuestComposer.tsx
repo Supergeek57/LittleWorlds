@@ -9,6 +9,17 @@ export interface QuestDraft {
   dueAt: string | null;
 }
 
+const questIdeas: Array<Pick<QuestDraft, 'title' | 'description' | 'category'>> = [
+  { title: 'Take a stretch break', description: 'A little movement can feel good.', category: 'daily' },
+  { title: 'Look away from the screen for 20 seconds', description: 'Give your eyes a short rest.', category: 'daily' },
+  { title: 'Make a healthy dinner', description: 'Pick something nourishing and delicious.', category: 'daily' },
+  { title: 'Do something that brings you joy', description: 'Make a little room for something you love.', category: 'special' },
+  { title: 'Get some fresh air', description: 'Step outside for a few minutes.', category: 'daily' },
+  { title: 'Share a song you love', description: 'Send one that feels like you today.', category: 'special' },
+  { title: 'Drink a glass of water', description: 'A small pause to take care of yourself.', category: 'daily' },
+  { title: 'Pick our next movie night', description: 'Find something we can watch together.', category: 'weekly' },
+];
+
 interface QuestComposerProps {
   recipientName: string;
   onClose: () => void;
@@ -20,6 +31,7 @@ export function QuestComposer({ recipientName, onClose, onCreate }: QuestCompose
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<QuestCategory>('daily');
   const [dueDate, setDueDate] = useState('');
+  const [selectedIdea, setSelectedIdea] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -49,6 +61,27 @@ export function QuestComposer({ recipientName, onClose, onCreate }: QuestCompose
           </div>
           <button className="dialog-close" type="button" aria-label="Close quest composer" onClick={onClose} disabled={busy}><X size={19} /></button>
         </header>
+        <section className="quest-ideas" aria-label="Quest ideas">
+          <div className="section-label-row"><h3>Quest ideas</h3></div>
+          <div className="quest-idea-list">
+            {questIdeas.map((idea) => (
+              <button
+                className={`quest-idea ${selectedIdea === idea.title ? 'is-selected' : ''}`}
+                type="button"
+                key={idea.title}
+                onClick={() => {
+                  setSelectedIdea(idea.title);
+                  setTitle(idea.title);
+                  setDescription(idea.description);
+                  setCategory(idea.category);
+                }}
+              >
+                <span className={`quest-idea-kind ${idea.category}`}>{idea.category}</span>
+                <strong>{idea.title}</strong>
+              </button>
+            ))}
+          </div>
+        </section>
         <form className="auth-form" onSubmit={handleSubmit}>
           <label htmlFor="quest-title">Quest</label>
           <input id="quest-title" required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Plan our next little adventure" />

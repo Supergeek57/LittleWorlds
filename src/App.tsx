@@ -38,6 +38,7 @@ import { QuestsPage } from './components/QuestsPage';
 import { StatusDialog } from './components/StatusDialog';
 import { isSupabaseConfigured } from './lib/supabase';
 import { formatSchedule, getIslandAmbience, getParticipantStatus, isScheduleActive } from './services/participantStatus';
+import { saveParticipantStatus } from './services/profiles';
 import { listUnreadQuestNotifications, markQuestNotificationRead, subscribeToQuestNotifications, type QuestNotification } from './services/quests';
 import type { AccountProfile, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
 
@@ -76,8 +77,9 @@ function makePreviewParticipants(profile: AccountProfile, world: WorldSnapshot):
     bedtime: member.bedtime,
     status: member.status,
     statusNote: member.status_note,
-    schedule: null,
+    schedule: member.schedule,
   });
+  const savedSelf = world.members.find((member) => member.id === profile.id);
   const ownProfile: WorldMemberProfile = {
     id: profile.id,
     display_name: profile.display_name,
@@ -87,6 +89,7 @@ function makePreviewParticipants(profile: AccountProfile, world: WorldSnapshot):
     bedtime: profile.bedtime,
     status: profile.status,
     status_note: profile.status_note,
+    schedule: savedSelf?.schedule ?? null,
   };
   const partner = world.members.find((member) => member.id !== profile.id);
 
@@ -176,7 +179,15 @@ function PreviewApp({
   const editingParticipant = participants.find(({ id }) => id === editingParticipantId);
   const previewLabel = profile ? 'SAMPLE ACTIVITY' : previewMode ? 'PREVIEW MODE' : 'LOCAL PREVIEW';
 
-  function saveParticipant(updatedParticipant: ParticipantPreview) {
+  async function saveParticipant(updatedParticipant: ParticipantPreview) {
+    if (profile && updatedParticipant.relationship === 'You') {
+      await saveParticipantStatus({
+        status: updatedParticipant.status,
+        statusNote: updatedParticipant.statusNote,
+        schedule: updatedParticipant.schedule,
+      });
+    }
+
     setParticipants((currentParticipants) => currentParticipants.map((participant) => (
       participant.id === updatedParticipant.id ? updatedParticipant : participant
     )));
@@ -244,6 +255,7 @@ function PreviewApp({
         <StatusDialog
           key={editingParticipant.id}
           participant={editingParticipant}
+          persisted={Boolean(profile)}
           onClose={() => setEditingParticipantId(null)}
           onSave={saveParticipant}
         />

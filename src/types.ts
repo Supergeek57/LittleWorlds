@@ -63,6 +63,7 @@ export interface WorldMemberProfile {
   bedtime: string;
   status: ParticipantStatus;
   status_note: string;
+  schedule: StatusSchedule | null;
 }
 
 export interface WorldSnapshot {

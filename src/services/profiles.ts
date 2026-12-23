@@ -1,5 +1,5 @@
 import { getSupabaseClient } from '../lib/supabase';
-import type { AccountProfile, CharacterSpecies } from '../types';
+import type { AccountProfile, CharacterSpecies, ParticipantStatus, StatusSchedule } from '../types';
 
 const profileFields = 'id, display_name, character_species, time_zone, morning_time, bedtime, status, status_note, onboarding_completed_at';
 
@@ -9,6 +9,12 @@ export interface OnboardingProfileInput {
   timeZone: string;
   morningTime: string;
   bedtime: string;
+}
+
+export interface SaveParticipantStatusInput {
+  status: ParticipantStatus;
+  statusNote: string;
+  schedule: StatusSchedule | null;
 }
 
 export async function getProfile(userId: string): Promise<AccountProfile | null> {
@@ -39,4 +45,18 @@ export async function saveOnboardingProfile(userId: string, input: OnboardingPro
 
   if (error) throw error;
   return data as AccountProfile;
+}
+
+export async function saveParticipantStatus(input: SaveParticipantStatusInput): Promise<void> {
+  const { error } = await getSupabaseClient().rpc('save_own_status', {
+    p_status: input.status,
+    p_status_note: input.statusNote,
+    p_schedule_enabled: input.schedule !== null,
+    p_schedule_status: input.schedule?.status ?? null,
+    p_days_of_week: input.schedule?.days ?? null,
+    p_start_time: input.schedule?.startTime ?? null,
+    p_end_time: input.schedule?.endTime ?? null,
+  });
+
+  if (error) throw error;
 }

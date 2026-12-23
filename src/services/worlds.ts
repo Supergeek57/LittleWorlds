@@ -1,5 +1,5 @@
 import { getSupabaseClient } from '../lib/supabase';
-import type { WorldMemberProfile, WorldSnapshot } from '../types';
+import type { StatusSchedule, WorldMemberProfile, WorldSnapshot } from '../types';
 
 export async function getWorldSnapshot(userId: string): Promise<WorldSnapshot | null> {
   const client = getSupabaseClient();
@@ -23,17 +23,38 @@ export async function getWorldSnapshot(userId: string): Promise<WorldSnapshot | 
   if (!worldResult.data) return null;
 
   const memberIds = (membersResult.data ?? []).map(({ user_id }) => user_id);
-  const { data: profiles, error: profilesError } = await client
-    .from('profiles')
-    .select('id, display_name, character_species, time_zone, morning_time, bedtime, status, status_note')
-    .in('id', memberIds);
+  const [profilesResult, schedulesResult] = await Promise.all([
+    client.from('profiles')
+      .select('id, display_name, character_species, time_zone, morning_time, bedtime, status, status_note')
+      .in('id', memberIds),
+    client.from('status_schedules')
+      .select('user_id, status, days_of_week, start_time, end_time')
+      .in('user_id', memberIds)
+      .eq('enabled', true)
+      .order('created_at', { ascending: false }),
+  ]);
 
-  if (profilesError) throw profilesError;
+  if (profilesResult.error) throw profilesResult.error;
+  if (schedulesResult.error) throw schedulesResult.error;
+
+  const scheduleByUser = new Map<string, StatusSchedule>();
+  for (const schedule of schedulesResult.data ?? []) {
+    if (scheduleByUser.has(schedule.user_id)) continue;
+    scheduleByUser.set(schedule.user_id, {
+      status: schedule.status as StatusSchedule['status'],
+      days: schedule.days_of_week,
+      startTime: schedule.start_time.slice(0, 5),
+      endTime: schedule.end_time.slice(0, 5),
+    });
+  }
 
   return {
     id: worldResult.data.id,
     name: worldResult.data.name,
-    members: (profiles ?? []) as WorldMemberProfile[],
+    members: (profilesResult.data ?? []).map((member) => ({
+      ...member,
+      schedule: scheduleByUser.get(member.id) ?? null,
+    })) as WorldMemberProfile[],
   };
 }
 

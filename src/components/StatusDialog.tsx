@@ -25,10 +25,11 @@ const weekDays = [
 interface StatusDialogProps {
   participant: ParticipantPreview;
   onClose: () => void;
-  onSave: (participant: ParticipantPreview) => void;
+  persisted: boolean;
+  onSave: (participant: ParticipantPreview) => Promise<void> | void;
 }
 
-export function StatusDialog({ participant, onClose, onSave }: StatusDialogProps) {
+export function StatusDialog({ participant, persisted, onClose, onSave }: StatusDialogProps) {
   const [status, setStatus] = useState(participant.status);
   const [statusNote, setStatusNote] = useState(participant.statusNote);
   const [scheduleEnabled, setScheduleEnabled] = useState(participant.schedule !== null);
@@ -37,6 +38,8 @@ export function StatusDialog({ participant, onClose, onSave }: StatusDialogProps
   const [startTime, setStartTime] = useState(participant.schedule?.startTime ?? '09:00');
   const [endTime, setEndTime] = useState(participant.schedule?.endTime ?? '18:00');
   const [scheduleError, setScheduleError] = useState('');
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   function toggleDay(day: number) {
     setDays((selectedDays) => selectedDays.includes(day)
@@ -45,10 +48,16 @@ export function StatusDialog({ participant, onClose, onSave }: StatusDialogProps
     setScheduleError('');
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setScheduleError('');
+    setSaveError('');
     if (scheduleEnabled && days.length === 0) {
       setScheduleError('Choose at least one day for this schedule.');
+      return;
+    }
+    if (scheduleEnabled && startTime === endTime) {
+      setScheduleError('The start and end times must be different.');
       return;
     }
 
@@ -56,7 +65,14 @@ export function StatusDialog({ participant, onClose, onSave }: StatusDialogProps
       ? { status: scheduleStatus, days, startTime, endTime }
       : null;
 
-    onSave({ ...participant, status, statusNote: statusNote.trim(), schedule });
+    setSaving(true);
+    try {
+      await onSave({ ...participant, status, statusNote: statusNote.trim(), schedule });
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Could not save your status. Please try again.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -64,10 +80,10 @@ export function StatusDialog({ participant, onClose, onSave }: StatusDialogProps
       className="dialog-backdrop"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget && !saving) onClose();
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose();
+        if (event.key === 'Escape' && !saving) onClose();
       }}
     >
       <section className="status-dialog" role="dialog" aria-modal="true" aria-labelledby="status-dialog-title">
@@ -76,7 +92,7 @@ export function StatusDialog({ participant, onClose, onSave }: StatusDialogProps
             <p className="eyebrow">A LITTLE CHECK-IN</p>
             <h2 id="status-dialog-title">{participant.displayName}'s status</h2>
           </div>
-          <button className="dialog-close" type="button" aria-label="Close status editor" onClick={onClose}>
+          <button className="dialog-close" type="button" aria-label="Close status editor" onClick={onClose} disabled={saving}>
             <X size={19} />
           </button>
         </header>
@@ -145,10 +161,11 @@ export function StatusDialog({ participant, onClose, onSave }: StatusDialogProps
             )}
           </section>
 
-          <p className="dialog-preview-note">Preview only. This status is not shared with another device yet.</p>
+          {saveError && <p className="schedule-error" role="alert">{saveError}</p>}
+          <p className="dialog-preview-note">{persisted ? 'Saved to your profile and visible to your partner.' : 'Preview only. This status is not shared with another device yet.'}</p>
           <footer className="dialog-actions">
-            <button className="secondary-action" type="button" onClick={onClose}>Cancel</button>
-            <button className="primary-action" type="submit">Save status</button>
+            <button className="secondary-action" type="button" onClick={onClose} disabled={saving}>Cancel</button>
+            <button className="primary-action" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save status'}</button>
           </footer>
         </form>
       </section>
