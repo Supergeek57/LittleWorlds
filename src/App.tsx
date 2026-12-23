@@ -112,6 +112,7 @@ function PreviewApp({
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [celebrationActive, setCelebrationActive] = useState(false);
   const [questToast, setQuestToast] = useState<QuestNotification | null>(null);
+  const [questNotificationRevision, setQuestNotificationRevision] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const lastCelebrationKey = useRef(0);
   const handledQuestNotifications = useRef(new Set<string>());
@@ -133,6 +134,7 @@ function PreviewApp({
       if (handledQuestNotifications.current.has(notification.id)) return;
       handledQuestNotifications.current.add(notification.id);
       setQuestToast(notification);
+      setQuestNotificationRevision((revision) => revision + 1);
       if (notification.payload?.event === 'quest_completed') {
         setCelebrationKey((key) => key + 1);
       }
@@ -144,6 +146,7 @@ function PreviewApp({
         if (!active || unreadNotifications.length === 0) return;
         unreadNotifications.forEach((notification) => handledQuestNotifications.current.add(notification.id));
         setQuestToast(unreadNotifications[0]);
+        setQuestNotificationRevision((revision) => revision + 1);
         if (unreadNotifications.some((notification) => notification.payload?.event === 'quest_completed')) {
           setCelebrationKey((key) => key + 1);
         }
@@ -217,7 +220,7 @@ function PreviewApp({
               onOpenMoments={() => setPage('moments')}
             />
           )}
-          {page === 'quests' && <QuestsPage profile={profile} world={world} onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
+          {page === 'quests' && <QuestsPage profile={profile} world={world} notificationRevision={questNotificationRevision} onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
           {page === 'polls' && <PollsPage />}
           {page === 'moments' && <MomentsPage onOpenJournal={() => setPage('journal')} />}
           {page === 'more' && <MorePage onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}

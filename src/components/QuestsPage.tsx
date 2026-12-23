@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Check, ChevronRight, Clock3, Inbox, Plus, Send, Sprout, Star } from 'lucide-react';
 import { QuestComposer, type QuestDraft } from './QuestComposer';
-import { completeQuest, createQuest, listQuestNotifications, listWorldQuests, subscribeToQuestChanges, subscribeToQuestNotifications, type QuestCategory, type QuestNotification, type QuestRecord } from '../services/quests';
+import { completeQuest, createQuest, listQuestNotifications, listWorldQuests, subscribeToQuestChanges, type QuestCategory, type QuestNotification, type QuestRecord } from '../services/quests';
 import type { AccountProfile, WorldSnapshot } from '../types';
 
 const previewQuests: QuestRecord[] = [
@@ -14,6 +14,7 @@ const previewQuests: QuestRecord[] = [
 interface QuestsPageProps {
   profile?: AccountProfile;
   world?: WorldSnapshot;
+  notificationRevision: number;
   onQuestCompleted: () => void;
 }
 
@@ -26,7 +27,7 @@ function formatCategory(category: QuestCategory) {
   return category[0].toUpperCase() + category.slice(1);
 }
 
-export function QuestsPage({ profile, world, onQuestCompleted }: QuestsPageProps) {
+export function QuestsPage({ profile, world, notificationRevision, onQuestCompleted }: QuestsPageProps) {
   const [tab, setTab] = useState<'sent' | 'received'>('received');
   const [liveQuests, setLiveQuests] = useState<QuestRecord[]>([]);
   const [previewQuestList, setPreviewQuestList] = useState(previewQuests);
@@ -66,18 +67,20 @@ export function QuestsPage({ profile, world, onQuestCompleted }: QuestsPageProps
     setLoading(true);
     void refresh();
     const unsubscribeQuests = subscribeToQuestChanges(world.id, () => { void refresh(); });
-    const unsubscribeNotifications = subscribeToQuestNotifications(profile.id, () => {
-      void listQuestNotifications(profile.id)
-        .then((nextNotifications) => { if (active) setNotifications(nextNotifications); })
-        .catch((loadError: unknown) => { if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load notifications.'); });
-    });
-
     return () => {
       active = false;
       unsubscribeQuests();
-      unsubscribeNotifications();
     };
   }, [profile?.id, world?.id]);
+
+  useEffect(() => {
+    if (!profile || notificationRevision === 0) return;
+    let active = true;
+    void listQuestNotifications(profile.id)
+      .then((nextNotifications) => { if (active) setNotifications(nextNotifications); })
+      .catch((loadError: unknown) => { if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load notifications.'); });
+    return () => { active = false; };
+  }, [notificationRevision, profile?.id]);
 
   const currentUserId = profile?.id ?? 'miso';
   const partner = world?.members.find((member) => member.id !== currentUserId);
