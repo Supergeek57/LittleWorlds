@@ -90,7 +90,6 @@ export function AuthGate({ children }: AuthGateProps) {
 
   async function reloadAccount() {
     if (!session) return;
-    setAccountLoading(true);
     setAccountError('');
     try {
       const [nextProfile, nextWorld] = await Promise.all([
@@ -101,8 +100,6 @@ export function AuthGate({ children }: AuthGateProps) {
       setWorld(nextWorld);
     } catch (error) {
       setAccountError(errorMessage(error));
-    } finally {
-      setAccountLoading(false);
     }
   }
 
