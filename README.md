@@ -25,8 +25,47 @@ The workflow targets the project named by `SUPABASE_PROJECT_ID`. Use a staging p
 
 Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in Vercel for the client build. Vite explicitly maps only those values into the browser bundle. `.env.example` shows the names for a local environment file.
 
-## Preview status
+## Web push setup
 
-The screens still use sample data. The migration establishes the initial schema and access policies, but the UI has not yet been connected to persistent Supabase services.
+The app uses standard Web Push for Android Chrome and iOS/iPadOS Home Screen apps (16.4+). Notifications are opt-in from **More → Push notifications**. No separate push vendor is used. iOS users must install the site to the Home Screen and allow notifications; Android users allow notifications in Chrome.
+
+Generate a VAPID key pair in a GitHub Codespace terminal (this does not install Node on the local computer):
+
+```sh
+npx --yes web-push generate-vapid-keys
+```
+
+Keep the private key secret. In GitHub **Settings → Secrets and variables → Actions**, configure:
+
+- Repository variable `VAPID_PUBLIC_KEY`: the generated public key.
+- Repository variable `VAPID_SUBJECT`: a contact URI such as `mailto:you@example.com`.
+- Repository secret `VAPID_PRIVATE_KEY`: the generated private key.
+- Repository secret `PUSH_CRON_SECRET`: a random value generated with `openssl rand -hex 32` in the Codespace.
+- Existing `SUPABASE_PROJECT_ID` variable and `SUPABASE_ACCESS_TOKEN` secret.
+
+Add the same public VAPID key as `VAPID_PUBLIC_KEY` in Vercel for Preview and Production, then redeploy. After setting the GitHub values, run **Actions → Deploy push notification function → Run workflow** once; it copies the server-only keys into Supabase Function Secrets and deploys the dispatcher.
+
+In Supabase **Database → Vault**, add these named secrets:
+
+- `push_project_url`: `https://<your-project-ref>.supabase.co`
+- `push_cron_secret`: the same value as the GitHub `PUSH_CRON_SECRET` secret.
+
+Migration `20261223000700_schedule_push_dispatch.sql` schedules the Supabase cron job to call the Edge Function every minute. This runs inside Supabase rather than a recurring GitHub runner. Morning and bedtime reminders are generated using each profile’s IANA time zone; due Little Moments are released at the recipient’s scheduled delivery time. Push delivery still depends on device permission and the browser/OS being able to receive Web Push; the in-app inbox remains the fallback.
+
+## Implementation status
+
+Implemented: magic-link/OTP account flow, profile onboarding, friend-code pairing/unlinking, saved status and recurring schedules, directed quests, PWA shell, and push-notification infrastructure.
+
+Still to implement:
+
+- Persistent polls, voting, and result history.
+- Little Moments authoring, prompt selection, responses, and Memory Journal integration.
+- Streak calculation from real shared activity.
+- Character customization beyond the selected cat/corgi species and pose.
+- Settings UI for updating display name, email, time zone, morning time, and bedtime.
+- Archive browsing for worlds and memories after unlinking.
+- End-to-end tests across two accounts and different time zones/devices.
+
+Quest, poll, and moment screens that are not connected to their services still use sample data.
 
 The original logo art is preserved in `assets/logos/`; optimized derivatives are used by the app shell.

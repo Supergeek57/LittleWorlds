@@ -34,12 +34,13 @@ import { dailyPrompt, bedtimePrompt, journalEntries, participants as initialPart
 import { Character } from './components/Character';
 import { AuthGate, type AuthenticatedContext } from './components/AuthGate';
 import { IslandScene } from './components/IslandScene';
+import { PushNotificationsControl } from './components/PushNotificationsControl';
 import { QuestsPage } from './components/QuestsPage';
 import { StatusDialog } from './components/StatusDialog';
 import { isSupabaseConfigured } from './lib/supabase';
 import { formatSchedule, getIslandAmbience, getParticipantStatus, isScheduleActive } from './services/participantStatus';
 import { saveParticipantStatus } from './services/profiles';
-import { listUnreadQuestNotifications, markQuestNotificationRead, subscribeToQuestNotifications, type QuestNotification } from './services/quests';
+import { listUnreadNotifications, markQuestNotificationRead, subscribeToNotifications, type QuestNotification } from './services/quests';
 import type { AccountProfile, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
 
 const navigation: { id: PageId; label: string; icon: typeof House }[] = [
@@ -49,6 +50,13 @@ const navigation: { id: PageId; label: string; icon: typeof House }[] = [
   { id: 'moments', label: 'Moments', icon: Mail },
   { id: 'more', label: 'More', icon: Menu },
 ];
+
+function getInitialPage(): PageId {
+  if (typeof window === 'undefined') return 'home';
+  const requestedPage = new URLSearchParams(window.location.search).get('screen');
+  const validPages: PageId[] = ['home', 'quests', 'polls', 'moments', 'more', 'journal'];
+  return validPages.includes(requestedPage as PageId) ? requestedPage as PageId : 'home';
+}
 
 function App() {
   const [previewMode, setPreviewMode] = useState(false);
@@ -107,7 +115,7 @@ function PreviewApp({
   previewMode = false,
   onExitPreview,
 }: Partial<AuthenticatedContext> & { previewMode?: boolean; onExitPreview?: () => void } = {}) {
-  const [page, setPage] = useState<PageId>('home');
+  const [page, setPage] = useState<PageId>(getInitialPage);
   const [participants, setParticipants] = useState(() => (
     profile && world ? makePreviewParticipants(profile, world) : initialParticipants
   ));
@@ -142,27 +150,29 @@ function PreviewApp({
       if (handledQuestNotifications.current.has(notification.id)) return;
       handledQuestNotifications.current.add(notification.id);
       setQuestToast(notification);
-      setQuestNotificationRevision((revision) => revision + 1);
-      if (notification.payload?.event === 'quest_completed') {
+      if (notification.kind === 'quest') setQuestNotificationRevision((revision) => revision + 1);
+      if (notification.kind === 'quest' && notification.payload?.event === 'quest_completed') {
         setCelebrationKey((key) => key + 1);
       }
       void markQuestNotificationRead(notification.id).catch(() => undefined);
     };
 
-    listUnreadQuestNotifications(profile.id)
+    listUnreadNotifications(profile.id)
       .then((unreadNotifications) => {
         if (!active || unreadNotifications.length === 0) return;
         unreadNotifications.forEach((notification) => handledQuestNotifications.current.add(notification.id));
         setQuestToast(unreadNotifications[0]);
-        setQuestNotificationRevision((revision) => revision + 1);
-        if (unreadNotifications.some((notification) => notification.payload?.event === 'quest_completed')) {
+        if (unreadNotifications.some((notification) => notification.kind === 'quest')) {
+          setQuestNotificationRevision((revision) => revision + 1);
+        }
+        if (unreadNotifications.some((notification) => notification.kind === 'quest' && notification.payload?.event === 'quest_completed')) {
           setCelebrationKey((key) => key + 1);
         }
         void Promise.all(unreadNotifications.map(({ id }) => markQuestNotificationRead(id))).catch(() => undefined);
       })
       .catch(() => undefined);
 
-    const unsubscribe = subscribeToQuestNotifications(profile.id, handleNotification);
+    const unsubscribe = subscribeToNotifications(profile.id, handleNotification);
     return () => {
       active = false;
       unsubscribe();
@@ -251,7 +261,9 @@ function PreviewApp({
       {questToast && (
         <aside className="quest-toast" role="status" aria-live="polite">
           <div className="quest-toast-copy"><strong>{questToast.title}</strong><p>{questToast.body}</p></div>
-          <button type="button" className="quest-toast-open" onClick={() => { setQuestToast(null); setPage('quests'); }}>Open quests</button>
+          <button type="button" className="quest-toast-open" onClick={() => { setQuestToast(null); setPage(questToast.kind === 'moment' ? 'moments' : questToast.kind === 'poll' ? 'polls' : 'quests'); }}>
+            {questToast.kind === 'moment' ? 'Open moments' : questToast.kind === 'poll' ? 'Open polls' : 'Open quests'}
+          </button>
           <button type="button" className="quest-toast-close" aria-label="Dismiss notification" onClick={() => setQuestToast(null)}>×</button>
         </aside>
       )}
@@ -528,6 +540,7 @@ function MorePage({ onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: 
     <div className="standard-page more-page">
       <PageHeading title="More" subtitle="Make Little Worlds your own." />
       <button className="journal-entry-link more-journal-link" type="button" onClick={onOpenJournal}><span className="journal-icon"><BookOpen size={22} /></span><span><strong>Memory Journal</strong><small>Our story, together</small></span><ChevronRight size={19} /></button>
+      {onSignOut && <PushNotificationsControl />}
       <div className="more-tile-grid">
         <button className="more-tile" type="button"><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Character customization</strong><small>Choose your look</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button"><span className="more-tile-icon settings-tile-icon"><Settings2 size={25} /></span><strong>Settings</strong><small>App preferences</small><ArrowRight size={17} /></button>

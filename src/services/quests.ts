@@ -21,10 +21,10 @@ export interface QuestNotification {
   id: string;
   user_id: string;
   world_id: string | null;
-  kind: 'quest';
+  kind: 'moment' | 'quest' | 'poll' | 'system';
   title: string;
   body: string;
-  payload: { quest_id?: string; event?: 'quest_received' | 'quest_completed' };
+  payload: { quest_id?: string; moment_id?: string; event?: 'quest_received' | 'quest_completed' | 'scheduled_prompt' | 'moment_delivered'; prompt_kind?: 'morning' | 'night' };
   read_at: string | null;
   created_at: string;
 }
@@ -98,12 +98,11 @@ export async function listQuestNotifications(userId: string): Promise<QuestNotif
   return (data ?? []) as QuestNotification[];
 }
 
-export async function listUnreadQuestNotifications(userId: string): Promise<QuestNotification[]> {
+export async function listUnreadNotifications(userId: string): Promise<QuestNotification[]> {
   const { data, error } = await getSupabaseClient()
     .from('user_notifications')
     .select('id, user_id, world_id, kind, title, body, payload, read_at, created_at')
     .eq('user_id', userId)
-    .eq('kind', 'quest')
     .is('read_at', null)
     .gte('created_at', recentQuestNotificationCutoff())
     .order('created_at', { ascending: false })
@@ -134,7 +133,7 @@ export function subscribeToQuestChanges(worldId: string, onChange: (event: Quest
   return () => { void getSupabaseClient().removeChannel(channel); };
 }
 
-export function subscribeToQuestNotifications(userId: string, onInsert: (notification: QuestNotification) => void) {
+export function subscribeToNotifications(userId: string, onInsert: (notification: QuestNotification) => void) {
   const channel = getSupabaseClient()
     .channel(`quest-notifications-${userId}`)
     .on('postgres_changes', {

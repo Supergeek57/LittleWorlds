@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Little Worlds",
+  "short_name": "Little Worlds",
+  "description": "A little shared world for you and your favorite person.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#fbf8fc",
+  "theme_color": "#fbf8fc",
+  "icons": [
+    {
+      "src": "/icons/little-worlds-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/little-worlds-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
