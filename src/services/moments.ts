@@ -28,6 +28,8 @@ export interface MomentRecord {
   created_at: string;
 }
 
+let momentSubscriptionSequence = 0;
+
 function localDate(value: string | Date, timeZone: string) {
   const date = typeof value === 'string' ? new Date(value) : value;
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -120,7 +122,7 @@ export async function markMomentRead(momentId: string): Promise<void> {
 
 export function subscribeToMomentChanges(userId: string, onChange: () => void) {
   const channel = getSupabaseClient()
-    .channel(`user-moments-${userId}`)
+    .channel(`user-moments-${userId}-${++momentSubscriptionSequence}`)
     .on('postgres_changes', {
       event: '*', schema: 'public', table: 'moments', filter: `sender_id=eq.${userId}`,
     }, onChange)
