@@ -202,7 +202,7 @@ function MagicLinkScreen({ onContinuePreview }: { onContinuePreview: () => void 
 
   async function handleCodeSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (code.length !== 6) return;
+    if (code.length !== 8) return;
     setBusy(true);
     setError('');
     try {
@@ -222,24 +222,24 @@ function MagicLinkScreen({ onContinuePreview }: { onContinuePreview: () => void 
           <div className="auth-success" aria-live="polite">
             <p className="auth-eyebrow">CHECK YOUR INBOX</p>
             <h1>Enter your sign-in code</h1>
-            <p>We sent a six-digit code to <strong>{sentTo}</strong>. Enter it here to continue in this app.</p>
+            <p>We sent an eight-digit code to <strong>{sentTo}</strong>. Enter it here to continue in this app.</p>
             <form className="auth-form otp-form" onSubmit={handleCodeSubmit}>
-              <label htmlFor="sign-in-code">Six-digit code</label>
+              <label htmlFor="sign-in-code">Eight-digit code</label>
               <input
                 id="sign-in-code"
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxLength={6}
+                pattern="[0-9]{8}"
+                maxLength={8}
                 required
                 autoFocus
                 value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="123456"
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 8))}
+                placeholder="12345678"
               />
               {error && <p className="auth-error" role="alert">{error}</p>}
-              <button className="auth-primary-button" type="submit" disabled={busy || code.length !== 6}>
+              <button className="auth-primary-button" type="submit" disabled={busy || code.length !== 8}>
                 {busy ? 'Checking code…' : 'Verify and sign in'} <ArrowRight size={17} />
               </button>
               <button className="auth-text-button" type="button" disabled={busy || resendSeconds > 0} onClick={() => void sendCode(sentTo)}>
@@ -254,7 +254,7 @@ function MagicLinkScreen({ onContinuePreview }: { onContinuePreview: () => void 
           <>
             <p className="auth-eyebrow">YOUR LITTLE WORLD AWAITS</p>
             <h1>Come on in</h1>
-            <p className="auth-description">We’ll email you a six-digit sign-in code. No password or link to open.</p>
+            <p className="auth-description">We’ll email you an eight-digit sign-in code. No password or link to open.</p>
             <form className="auth-form" onSubmit={handleEmailSubmit}>
               <label htmlFor="sign-in-email">Email address</label>
               <input
