@@ -13,6 +13,11 @@ export interface PollVote {
   voter_id: string;
 }
 
+interface PollStatus {
+  poll_id: string;
+  partner_has_voted: boolean;
+}
+
 export interface PollRecord {
   id: string;
   world_id: string;
@@ -46,6 +51,7 @@ export async function listWorldPolls(worldId: string, userId: string): Promise<P
   if (optionsError) throw optionsError;
   if (votesError) throw votesError;
   if (statusesError) throw statusesError;
+  const pollStatuses = (statuses ?? []) as PollStatus[];
 
   return polls.map((poll) => {
     const pollOptions = (options ?? []).filter((option) => option.poll_id === poll.id) as PollOption[];
@@ -55,7 +61,7 @@ export async function listWorldPolls(worldId: string, userId: string): Promise<P
       options: pollOptions,
       votes: pollVotes,
       myVoteOptionId: pollVotes.find((vote) => vote.voter_id === userId)?.option_id ?? null,
-      partnerHasVoted: (statuses ?? []).some((status) => status.poll_id === poll.id && status.partner_has_voted),
+      partnerHasVoted: pollStatuses.some((status) => status.poll_id === poll.id && status.partner_has_voted),
     } as PollRecord;
   });
 }

@@ -42,6 +42,7 @@ import { formatSchedule, getIslandAmbience, getParticipantStatus, isScheduleActi
 import { saveParticipantStatus, type AccountSettingsInput } from './services/profiles';
 import { listMyMoments, subscribeToMomentChanges } from './services/moments';
 import { listUnreadNotifications, markQuestNotificationRead, subscribeToNotifications, type QuestNotification } from './services/quests';
+import { getWorldStreak, subscribeToWorldStreak, type WorldStreak } from './services/streak';
 import type { AccountProfile, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
 
 const navigation: { id: PageId; label: string; icon: typeof House }[] = [
@@ -269,6 +270,7 @@ function PreviewApp({
           {page === 'home' && (
             <HomePage
               participants={participants}
+              worldId={world?.id}
               now={now}
               ambience={ambience}
               celebrationActive={celebrationActive}
@@ -340,6 +342,7 @@ function Navigation({ page, onNavigate }: NavigationProps) {
 
 interface HomePageProps {
   participants: ParticipantPreview[];
+  worldId?: string;
   now: Date;
   ambience: IslandAmbience;
   celebrationActive: boolean;
@@ -348,13 +351,52 @@ interface HomePageProps {
   onOpenMoments: () => void;
 }
 
-function HomePage({ participants, now, ambience, celebrationActive, unreadMomentCount, onEditStatus, onOpenMoments }: HomePageProps) {
+function HomePage({ participants, worldId, now, ambience, celebrationActive, unreadMomentCount, onEditStatus, onOpenMoments }: HomePageProps) {
+  const [worldStreak, setWorldStreak] = useState<WorldStreak | null>(null);
+  const [streakLoading, setStreakLoading] = useState(Boolean(worldId));
+  const [streakUnavailable, setStreakUnavailable] = useState(false);
+  const utcDate = now.toISOString().slice(0, 10);
   const AmbienceIcon = ambience === 'night' ? Moon : ambience === 'sunset' ? Sunset : Sun;
   const ambienceLabel = ambience === 'night'
     ? 'Night for both'
     : ambience === 'sunset'
       ? 'Golden hour'
       : 'Day for both';
+
+  useEffect(() => {
+    if (!worldId) {
+      setWorldStreak(null);
+      setStreakLoading(false);
+      setStreakUnavailable(false);
+      return;
+    }
+
+    let active = true;
+    const refresh = async () => {
+      try {
+        const nextStreak = await getWorldStreak(worldId);
+        if (active) {
+          setWorldStreak(nextStreak);
+          setStreakUnavailable(false);
+        }
+      } catch {
+        if (active) setStreakUnavailable(true);
+      } finally {
+        if (active) setStreakLoading(false);
+      }
+    };
+
+    setStreakLoading(true);
+    void refresh();
+    const unsubscribe = subscribeToWorldStreak(worldId, () => { void refresh(); });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [worldId, utcDate]);
+
+  const todayIndex = (now.getUTCDay() + 6) % 7;
+  const weekActivity = worldStreak?.activityWeek ?? Array.from({ length: 7 }, () => false);
 
   return (
     <div className="home-page">
@@ -421,13 +463,18 @@ function HomePage({ participants, now, ambience, celebrationActive, unreadMoment
           <section className="streak-panel side-panel">
             <div className="streak-heading">
               <span className="flame-icon"><Flame size={25} fill="currentColor" /></span>
-              <span><strong>4-day streak</strong><small>Little days, side by side</small></span>
+              <span>
+                <strong>{streakLoading ? '…' : worldId ? `${worldStreak?.currentStreak ?? 0}-day streak` : 'Shared streak'}</strong>
+                <small>{streakUnavailable ? 'Streak is unavailable right now' : 'Quests, polls and moments together'}</small>
+              </span>
             </div>
-            <div className="week-grid" aria-label="Four days of shared activity this week">
+            <div className="week-grid" aria-label={`Shared activity this week: ${weekActivity.filter(Boolean).length} days`}>
               {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => (
                 <span className="week-day" key={`${day}-${index}`}>
                   <span>{day}</span>
-                  <i className={index < 3 ? 'is-done' : index === 3 ? 'is-today' : ''}>{index < 3 ? <Check size={13} /> : index === 3 ? <Sparkles size={13} /> : null}</i>
+                  <i className={`${weekActivity[index] ? 'is-done' : ''} ${index === todayIndex ? 'is-today' : ''}`.trim()}>
+                    {weekActivity[index] ? <Check size={13} /> : index === todayIndex ? <Sparkles size={13} /> : null}
+                  </i>
                 </span>
               ))}
             </div>

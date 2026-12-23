@@ -64,11 +64,10 @@ Implemented: magic-link/OTP account flow, profile onboarding, friend-code pairin
 
 Still to implement:
 
-- Streak calculation from real shared activity.
 - Character customization beyond the selected cat/corgi species and pose.
 - Archive browsing for worlds and memories after unlinking.
 - End-to-end tests across two accounts and different time zones/devices.
 
-Polls, scheduled Little Moments, and profile settings are backed by Supabase. The bedtime reflection prompt becomes available at noon in the sender's time zone, and each response is held until the recipient's saved bedtime.
+Polls, scheduled Little Moments, profile settings, and the shared activity streak are backed by Supabase. A streak day is based on a completed quest, a poll completed by both people, or a delivered Little Moment; days are grouped in UTC so both people see the same streak. The bedtime reflection prompt becomes available at noon in the sender's time zone, and each response is held until the recipient's saved bedtime.
 
 The original logo art is preserved in `assets/logos/`; optimized derivatives are used by the app shell.
