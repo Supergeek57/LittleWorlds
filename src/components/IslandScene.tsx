@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import mailboxImage from '../../assets/foreground/mailbox.png';
-import islandImage from '../../assets/background/cloudberry.jpeg';
+import dayIslandImage from '../../assets/background/cloudberry-day-1200.jpg';
+import sunsetIslandImage from '../../assets/background/cloudberry-sunset-1200.jpg';
+import nightIslandImage from '../../assets/background/cloudberry-night-1200.jpg';
 import { getParticipantStatus } from '../services/participantStatus';
 import { Character } from './Character';
 import type { IslandAmbience, ParticipantPreview } from '../types';
+
+const islandBackgrounds: Record<IslandAmbience, string> = {
+  day: dayIslandImage,
+  sunset: sunsetIslandImage,
+  night: nightIslandImage,
+};
 
 interface IslandSceneProps {
   participants: ParticipantPreview[];
@@ -78,8 +86,7 @@ export function IslandScene({ participants, ambience, now, celebrationKey, onEdi
 
   return (
     <div ref={sceneRef} className={`island-scene ambience-${ambience}`} aria-label={`Cloudberry Island at ${ambience === 'sunset' ? 'golden hour' : ambience}`}>
-      <img ref={backgroundRef} className="island-background" src={islandImage} alt="" />
-      <div className="ambience-overlay" aria-hidden="true" />
+      <img ref={backgroundRef} className="island-background" src={islandBackgrounds[ambience]} alt="" />
       {participants.map((participant) => {
         const status = getParticipantStatus(participant, now);
 
