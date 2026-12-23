@@ -2,16 +2,20 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { ArrowRight, Check, Copy, Mail, MapPin, Sparkles } from 'lucide-react';
 import logoLockup from '../../assets/logos/logo-lockup-1200.png';
-import { getCurrentSession, requestEmailCode, signOut, subscribeToAuthChanges, verifyEmailCode } from '../services/auth';
-import { getProfile, saveOnboardingProfile, type OnboardingProfileInput } from '../services/profiles';
+import { getCurrentSession, requestAccountEmailChange, requestEmailCode, signOut, subscribeToAuthChanges, verifyEmailCode } from '../services/auth';
+import { getProfile, saveAccountSettings, saveOnboardingProfile, type AccountSettingsInput, type OnboardingProfileInput } from '../services/profiles';
 import { acceptWorldInvite, createWorld, createWorldInvite, getWorldSnapshot, unlinkCurrentWorld } from '../services/worlds';
+import { TimeZoneSelect } from './TimeZoneSelect';
 import type { AccountProfile, CharacterSpecies, WorldSnapshot } from '../types';
 
 export interface AuthenticatedContext {
   profile: AccountProfile;
   world: WorldSnapshot;
+  email: string;
   onSignOut: () => Promise<void>;
   onUnlinkPartner: () => Promise<void>;
+  onSaveAccountSettings: (input: AccountSettingsInput) => Promise<void>;
+  onChangeAccountEmail: (email: string) => Promise<void>;
 }
 
 interface AuthGateProps {
@@ -111,6 +115,15 @@ export function AuthGate({ children, onContinuePreview }: AuthGateProps) {
     setProfile(savedProfile);
   }
 
+  async function handleSaveAccountSettings(input: AccountSettingsInput) {
+    if (!session) return;
+    setProfile(await saveAccountSettings(session.user.id, input));
+  }
+
+  async function handleChangeAccountEmail(email: string) {
+    await requestAccountEmailChange(email);
+  }
+
   async function handleSignOut() {
     try {
       await signOut();
@@ -147,7 +160,15 @@ export function AuthGate({ children, onContinuePreview }: AuthGateProps) {
     return <PairingScreen world={world} onRefresh={reloadAccount} onSignOut={handleSignOut} />;
   }
 
-  return children({ profile, world, onSignOut: handleSignOut, onUnlinkPartner: handleUnlinkPartner });
+  return children({
+    profile,
+    world,
+    email: session.user.email ?? '',
+    onSignOut: handleSignOut,
+    onUnlinkPartner: handleUnlinkPartner,
+    onSaveAccountSettings: handleSaveAccountSettings,
+    onChangeAccountEmail: handleChangeAccountEmail,
+  });
 }
 
 function AuthShell({ children }: { children: ReactNode }) {
@@ -344,8 +365,8 @@ function ProfileSetupScreen({
           </div>
 
           <label htmlFor="profile-time-zone"><MapPin size={14} /> Your time zone</label>
-          <input id="profile-time-zone" required value={timeZone} onChange={(event) => setTimeZone(event.target.value)} placeholder="America/Los_Angeles" />
-          <p className="auth-field-hint">Use an IANA name so daylight saving changes are handled correctly.</p>
+          <TimeZoneSelect id="profile-time-zone" value={timeZone} onChange={setTimeZone} />
+          <p className="auth-field-hint">Reminder times follow this zone, including daylight saving changes.</p>
 
           <div className="auth-time-grid">
             <label htmlFor="morning-time">Morning prompt<input id="morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} /></label>

@@ -17,6 +17,13 @@ export interface SaveParticipantStatusInput {
   schedule: StatusSchedule | null;
 }
 
+export interface AccountSettingsInput {
+  displayName: string;
+  timeZone: string;
+  morningTime: string;
+  bedtime: string;
+}
+
 export async function getProfile(userId: string): Promise<AccountProfile | null> {
   const { data, error } = await getSupabaseClient()
     .from('profiles')
@@ -59,4 +66,30 @@ export async function saveParticipantStatus(input: SaveParticipantStatusInput): 
   });
 
   if (error) throw error;
+}
+
+export async function saveAccountSettings(userId: string, input: AccountSettingsInput): Promise<AccountProfile> {
+  const displayName = input.displayName.trim();
+  if (!displayName || displayName.length > 60) throw new Error('Display name must be between 1 and 60 characters.');
+
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: input.timeZone }).format(new Date());
+  } catch {
+    throw new Error('Choose a valid time zone.');
+  }
+
+  const { data, error } = await getSupabaseClient()
+    .from('profiles')
+    .update({
+      display_name: displayName,
+      time_zone: input.timeZone,
+      morning_time: input.morningTime,
+      bedtime: input.bedtime,
+    })
+    .eq('id', userId)
+    .select(profileFields)
+    .single();
+
+  if (error) throw error;
+  return data as AccountProfile;
 }

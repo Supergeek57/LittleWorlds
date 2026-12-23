@@ -18,6 +18,7 @@ interface IslandSceneProps {
   ambience: IslandAmbience;
   now: Date;
   celebrationActive: boolean;
+  hasUnreadMoments: boolean;
   onEditStatus: (participantId: string) => void;
   onOpenMoments: () => void;
 }
@@ -49,7 +50,7 @@ function getMailboxPosition(scene: HTMLDivElement, background: HTMLImageElement)
   };
 }
 
-export function IslandScene({ participants, ambience, now, celebrationActive, onEditStatus, onOpenMoments }: IslandSceneProps) {
+export function IslandScene({ participants, ambience, now, celebrationActive, hasUnreadMoments, onEditStatus, onOpenMoments }: IslandSceneProps) {
   const [mailboxPosition, setMailboxPosition] = useState<MailboxPosition | null>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const backgroundRef = useRef<HTMLImageElement>(null);
@@ -130,7 +131,7 @@ export function IslandScene({ participants, ambience, now, celebrationActive, on
         } : { visibility: 'hidden' }}
       >
         <img src={mailboxImage} alt="" />
-        <span className="mailbox-dot" aria-hidden="true" />
+        {hasUnreadMoments && <span className="mailbox-dot" aria-hidden="true" />}
       </button>
       <span className="scene-sparkle sparkle-one" aria-hidden="true">✦</span>
       <span className="scene-sparkle sparkle-two" aria-hidden="true">✧</span>

@@ -99,7 +99,7 @@ async function createScheduledPromptNotifications(now: Date) {
   for (const profile of profiles ?? []) {
     const { localDate, minuteOfDay } = getLocalParts(now, profile.time_zone);
     for (const kind of ['morning', 'night'] as const) {
-      const target = kind === 'morning' ? profile.morning_time : profile.bedtime;
+      const target = kind === 'morning' ? profile.morning_time : '12:00';
       const targetMinute = localTimeToMinutes(target);
       const elapsed = (minuteOfDay - targetMinute + 1440) % 1440;
       if (elapsed > 5) continue;
@@ -212,7 +212,11 @@ async function sendDuePushes(now: Date) {
 
     for (const subscription of subscriptions as PushSubscriptionRow[]) {
       if (deliveredSubscriptionIds.has(subscription.id)) continue;
-      const url = notification.kind === 'moment' ? '/?screen=moments' : '/?screen=quests';
+      const url = notification.kind === 'moment'
+        ? '/?screen=moments'
+        : notification.kind === 'poll'
+          ? '/?screen=polls'
+          : '/?screen=quests';
       const payload = JSON.stringify({
         notification_id: notification.id,
         title: notification.title,

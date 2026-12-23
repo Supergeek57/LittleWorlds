@@ -56,7 +56,7 @@ select vault.create_secret('PASTE_THE_SAME_PUSH_CRON_SECRET_AS_GITHUB', 'push_cr
 
 The first value is your Supabase project URL, not the Vercel URL. The second must exactly match the GitHub Actions `PUSH_CRON_SECRET` secret.
 
-Migration `20261223000700_schedule_push_dispatch.sql` schedules the Supabase cron job to call the Edge Function every minute. This runs inside Supabase rather than a recurring GitHub runner. Morning and bedtime reminders are generated using each profile’s IANA time zone; due Little Moments are released at the recipient’s scheduled delivery time. Push delivery still depends on device permission and the browser/OS being able to receive Web Push; the in-app inbox remains the fallback.
+Migration `20261223000700_schedule_push_dispatch.sql` schedules the Supabase cron job to call the Edge Function every minute. This runs inside Supabase rather than a recurring GitHub runner. Morning prompts are generated at each profile’s saved morning time; bedtime reflection prompts become available at noon in each profile’s IANA time zone. Responses remain private until the recipient’s saved bedtime, including daylight-saving transitions. Push delivery still depends on device permission and the browser/OS being able to receive Web Push; the in-app inbox remains the fallback.
 
 ## Implementation status
 
@@ -64,14 +64,11 @@ Implemented: magic-link/OTP account flow, profile onboarding, friend-code pairin
 
 Still to implement:
 
-- Persistent polls, voting, and result history.
-- Little Moments authoring, prompt selection, responses, and Memory Journal integration.
 - Streak calculation from real shared activity.
 - Character customization beyond the selected cat/corgi species and pose.
-- Settings UI for updating display name, email, time zone, morning time, and bedtime.
 - Archive browsing for worlds and memories after unlinking.
 - End-to-end tests across two accounts and different time zones/devices.
 
-Quest, poll, and moment screens that are not connected to their services still use sample data.
+Polls, scheduled Little Moments, and profile settings are backed by Supabase. The bedtime reflection prompt becomes available at noon in the sender's time zone, and each response is held until the recipient's saved bedtime.
 
 The original logo art is preserved in `assets/logos/`; optimized derivatives are used by the app shell.

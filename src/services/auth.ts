@@ -35,6 +35,13 @@ export async function verifyEmailCode(email: string, token: string) {
   return data;
 }
 
+export async function requestAccountEmailChange(email: string) {
+  const { error } = await getSupabaseClient().auth.updateUser({
+    email: email.trim().toLowerCase(),
+  });
+  if (error) throw error;
+}
+
 export async function signOut() {
   const { error } = await getSupabaseClient().auth.signOut();
   if (error) throw error;

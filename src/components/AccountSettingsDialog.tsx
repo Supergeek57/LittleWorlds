@@ -1,0 +1,104 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
+import { TimeZoneSelect } from './TimeZoneSelect';
+import type { AccountSettingsInput } from '../services/profiles';
+import type { AccountProfile } from '../types';
+
+interface AccountSettingsDialogProps {
+  profile: AccountProfile;
+  email: string;
+  onClose: () => void;
+  onSaveProfile: (input: AccountSettingsInput) => Promise<void>;
+  onChangeEmail: (email: string) => Promise<void>;
+}
+
+function getErrorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
+export function AccountSettingsDialog({ profile, email, onClose, onSaveProfile, onChangeEmail }: AccountSettingsDialogProps) {
+  const [displayName, setDisplayName] = useState(profile.display_name);
+  const [timeZone, setTimeZone] = useState(profile.time_zone);
+  const [morningTime, setMorningTime] = useState(profile.morning_time.slice(0, 5));
+  const [bedtime, setBedtime] = useState(profile.bedtime.slice(0, 5));
+  const [nextEmail, setNextEmail] = useState(email);
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [profileMessage, setProfileMessage] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [emailMessage, setEmailMessage] = useState('');
+
+  useEffect(() => {
+    setNextEmail(email);
+  }, [email]);
+
+  async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProfileBusy(true);
+    setProfileError('');
+    setProfileMessage('');
+    try {
+      await onSaveProfile({ displayName, timeZone, morningTime, bedtime });
+      setProfileMessage('Your profile and reminder times are saved.');
+    } catch (error) {
+      setProfileError(getErrorMessage(error));
+    } finally {
+      setProfileBusy(false);
+    }
+  }
+
+  async function handleEmailSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setEmailBusy(true);
+    setEmailError('');
+    setEmailMessage('');
+    try {
+      await onChangeEmail(nextEmail);
+      setEmailMessage('Check your email for a confirmation message. Your sign-in address changes after confirmation.');
+    } catch (error) {
+      setEmailError(getErrorMessage(error));
+    } finally {
+      setEmailBusy(false);
+    }
+  }
+
+  return (
+    <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !profileBusy && !emailBusy) onClose(); }}>
+      <section className="feature-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="account-settings-title">
+        <header className="dialog-heading">
+          <div><p className="auth-eyebrow">YOUR ACCOUNT</p><h2 id="account-settings-title">Settings</h2></div>
+          <button className="dialog-close" type="button" aria-label="Close settings" disabled={profileBusy || emailBusy} onClick={onClose}><X size={19} /></button>
+        </header>
+
+        <form className="auth-form settings-form" onSubmit={(event) => void handleProfileSave(event)}>
+          <h3>Profile and reminders</h3>
+          <label htmlFor="settings-display-name">Display name</label>
+          <input id="settings-display-name" required maxLength={60} value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
+
+          <label htmlFor="settings-time-zone">Time zone</label>
+          <TimeZoneSelect id="settings-time-zone" value={timeZone} onChange={setTimeZone} />
+          <p className="auth-field-hint">Reminder times use this time zone and adjust for daylight saving time.</p>
+
+          <div className="auth-time-grid">
+            <label htmlFor="settings-morning-time">Morning prompt<input id="settings-morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} /></label>
+            <label htmlFor="settings-bedtime">Bedtime<input id="settings-bedtime" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} /></label>
+          </div>
+          {profileError && <p className="auth-error" role="alert">{profileError}</p>}
+          {profileMessage && <p className="settings-success" role="status">{profileMessage}</p>}
+          <button className="auth-primary-button" type="submit" disabled={profileBusy}>{profileBusy ? 'Saving…' : 'Save settings'}</button>
+        </form>
+
+        <form className="auth-form settings-email-form" onSubmit={(event) => void handleEmailSave(event)}>
+          <h3>Sign-in email</h3>
+          <label htmlFor="settings-email">Email address</label>
+          <input id="settings-email" type="email" autoComplete="email" required value={nextEmail} onChange={(event) => setNextEmail(event.target.value)} />
+          <p className="auth-field-hint">Supabase will email a confirmation link before changing your sign-in address.</p>
+          {emailError && <p className="auth-error" role="alert">{emailError}</p>}
+          {emailMessage && <p className="settings-success" role="status">{emailMessage}</p>}
+          <button className="auth-secondary-button" type="submit" disabled={emailBusy || nextEmail.trim().toLowerCase() === email.trim().toLowerCase()}>{emailBusy ? 'Sending…' : 'Change email'}</button>
+        </form>
+      </section>
+    </div>
+  );
+}

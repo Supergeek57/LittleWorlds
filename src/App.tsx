@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
-  BookHeart,
   BookOpen,
   Check,
   ChevronRight,
-  Cookie,
   Flame,
   Heart,
   House,
@@ -21,7 +18,6 @@ import {
   Plus,
   Settings2,
   Sparkles,
-  Star,
   Sun,
   Sunset,
   Info,
@@ -30,16 +26,21 @@ import {
 import logoLockup from '../assets/logos/logo-lockup-1200.png';
 import mailboxImage from '../assets/foreground/mailbox.png';
 import betterTogetherArt from '../assets/logos/better-together-640.png';
-import { dailyPrompt, bedtimePrompt, journalEntries, participants as initialParticipants, pastPoll, samplePoll } from './data';
+import { participants as initialParticipants } from './data';
 import { Character } from './components/Character';
 import { AuthGate, type AuthenticatedContext } from './components/AuthGate';
+import { AccountSettingsDialog } from './components/AccountSettingsDialog';
 import { IslandScene } from './components/IslandScene';
+import { JournalPage as LiveJournalPage } from './components/JournalPage';
+import { MomentsPage as LiveMomentsPage } from './components/MomentsPage';
+import { PollsPage as LivePollsPage } from './components/PollsPage';
 import { PushNotificationsControl } from './components/PushNotificationsControl';
 import { QuestsPage } from './components/QuestsPage';
 import { StatusDialog } from './components/StatusDialog';
 import { isSupabaseConfigured } from './lib/supabase';
 import { formatSchedule, getIslandAmbience, getParticipantStatus, isScheduleActive } from './services/participantStatus';
-import { saveParticipantStatus } from './services/profiles';
+import { saveParticipantStatus, type AccountSettingsInput } from './services/profiles';
+import { listMyMoments, subscribeToMomentChanges } from './services/moments';
 import { listUnreadNotifications, markQuestNotificationRead, subscribeToNotifications, type QuestNotification } from './services/quests';
 import type { AccountProfile, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
 
@@ -110,8 +111,11 @@ function makePreviewParticipants(profile: AccountProfile, world: WorldSnapshot):
 function PreviewApp({
   profile,
   world,
+  email,
   onSignOut,
   onUnlinkPartner,
+  onSaveAccountSettings,
+  onChangeAccountEmail,
   previewMode = false,
   onExitPreview,
 }: Partial<AuthenticatedContext> & { previewMode?: boolean; onExitPreview?: () => void } = {}) {
@@ -124,9 +128,35 @@ function PreviewApp({
   const [celebrationActive, setCelebrationActive] = useState(false);
   const [questToast, setQuestToast] = useState<QuestNotification | null>(null);
   const [questNotificationRevision, setQuestNotificationRevision] = useState(0);
+  const [unreadMomentCount, setUnreadMomentCount] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const lastCelebrationKey = useRef(0);
   const handledQuestNotifications = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (profile && world) setParticipants(makePreviewParticipants(profile, world));
+  }, [profile, world]);
+
+  useEffect(() => {
+    if (!profile) {
+      setUnreadMomentCount(0);
+      return;
+    }
+
+    let active = true;
+    const refresh = async () => {
+      try {
+        const moments = await listMyMoments(profile.id);
+        if (active) setUnreadMomentCount(moments.filter((moment) => moment.recipient_id === profile.id && moment.delivered_at && !moment.read_at).length);
+      } catch {
+        if (active) setUnreadMomentCount(0);
+      }
+    };
+
+    void refresh();
+    const unsubscribe = subscribeToMomentChanges(profile.id, () => { void refresh(); });
+    return () => { active = false; unsubscribe(); };
+  }, [profile?.id]);
 
   useEffect(() => {
     if (page !== 'home' || celebrationKey === 0 || celebrationKey === lastCelebrationKey.current) return;
@@ -242,15 +272,16 @@ function PreviewApp({
               now={now}
               ambience={ambience}
               celebrationActive={celebrationActive}
+              unreadMomentCount={unreadMomentCount}
               onEditStatus={setEditingParticipantId}
               onOpenMoments={() => setPage('moments')}
             />
           )}
           {page === 'quests' && <QuestsPage profile={profile} world={world} notificationRevision={questNotificationRevision} onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
-          {page === 'polls' && <PollsPage />}
-          {page === 'moments' && <MomentsPage onOpenJournal={() => setPage('journal')} />}
-          {page === 'more' && <MorePage onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
-          {page === 'journal' && <JournalPage onBack={() => setPage('more')} />}
+          {page === 'polls' && <LivePollsPage profile={profile} world={world} />}
+          {page === 'moments' && <LiveMomentsPage profile={profile} world={world} onOpenJournal={() => setPage('journal')} />}
+          {page === 'more' && <MorePage profile={profile} email={email ?? ''} onSaveAccountSettings={onSaveAccountSettings} onChangeAccountEmail={onChangeAccountEmail} onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
+          {page === 'journal' && <LiveJournalPage profile={profile} world={world} onBack={() => setPage('more')} />}
         </main>
       </div>
 
@@ -312,11 +343,12 @@ interface HomePageProps {
   now: Date;
   ambience: IslandAmbience;
   celebrationActive: boolean;
+  unreadMomentCount: number;
   onEditStatus: (participantId: string) => void;
   onOpenMoments: () => void;
 }
 
-function HomePage({ participants, now, ambience, celebrationActive, onEditStatus, onOpenMoments }: HomePageProps) {
+function HomePage({ participants, now, ambience, celebrationActive, unreadMomentCount, onEditStatus, onOpenMoments }: HomePageProps) {
   const AmbienceIcon = ambience === 'night' ? Moon : ambience === 'sunset' ? Sunset : Sun;
   const ambienceLabel = ambience === 'night'
     ? 'Night for both'
@@ -344,6 +376,7 @@ function HomePage({ participants, now, ambience, celebrationActive, onEditStatus
             ambience={ambience}
             now={now}
             celebrationActive={celebrationActive}
+            hasUnreadMoments={unreadMomentCount > 0}
             onEditStatus={onEditStatus}
             onOpenMoments={onOpenMoments}
           />
@@ -402,7 +435,7 @@ function HomePage({ participants, now, ambience, celebrationActive, onEditStatus
 
           <button className="mailbox-panel" type="button" onClick={onOpenMoments}>
             <span className="mailbox-copy">
-              <span className="delivery-label"><i /> 1 NEW DELIVERY</span>
+              <span className="delivery-label"><i /> {unreadMomentCount > 0 ? `${unreadMomentCount} NEW ${unreadMomentCount === 1 ? 'DELIVERY' : 'DELIVERIES'}` : 'SHARED MAILBOX'}</span>
               <strong>Island mailbox</strong>
               <span className="mailbox-link">Open mailbox <ArrowRight size={15} /></span>
             </span>
@@ -447,82 +480,20 @@ function PageHeading({ title, subtitle, action }: { title: string; subtitle?: st
   );
 }
 
-function PollsPage() {
-  const [selectedOption, setSelectedOption] = useState<string | null>(null);
-
-  return (
-    <div className="standard-page polls-page">
-      <PageHeading title="Polls" subtitle="Let's decide together!" action="Create a poll" />
-      <section className="poll-panel active-poll-panel">
-        <div className="panel-topline"><span className="active-poll-label">Active poll</span><span className="poll-status"><span /> One vote in</span></div>
-        <h2>{samplePoll.question}</h2>
-        <div className="poll-options poll-choice-grid">
-          {samplePoll.options.map((option) => (
-            <button className={`poll-choice ${selectedOption === option ? 'is-selected' : ''}`} type="button" key={option} aria-pressed={selectedOption === option} onClick={() => setSelectedOption(option)}>
-              <span className="cookie-art"><Cookie size={38} /></span><strong>{option}</strong>
-            </button>
-          ))}
-        </div>
-        <div className="poll-vote-status">
-          <span className="vote-avatar vote-one"><Heart size={14} /></span>
-          <span className="vote-avatar vote-two"><Heart size={14} /></span>
-          <p>{selectedOption ? 'You voted! Waiting for your friend…' : 'Choose your favourite. Private until both vote.'}</p>
-        </div>
-      </section>
-      <section className="past-polls-section">
-        <div className="section-label-row"><h2>Past polls</h2><button className="see-all-button" type="button">See all <ArrowRight size={15} /></button></div>
-        <article className="past-poll-card">
-          <div className="past-poll-heading"><span className="past-poll-icon"><Vote size={20} /></span><span><strong>{pastPoll.question}</strong><small>Both voted</small></span></div>
-          {pastPoll.options.map((option) => (
-            <div className="result-row" key={option.label}>
-              <span>{option.label}</span><span className="result-track"><i style={{ width: `${option.percentage}%` }} /></span><strong>{option.percentage}%</strong>
-            </div>
-          ))}
-        </article>
-      </section>
-    </div>
-  );
-}
-
-function MomentsPage({ onOpenJournal }: { onOpenJournal: () => void }) {
-  const [tab, setTab] = useState<'today' | 'past'>('today');
-
-  return (
-    <div className="standard-page moments-page">
-      <PageHeading title="Little Moments" subtitle="Small questions. Big connection." />
-      <div className="filter-row segmented-filters" role="tablist" aria-label="Little Moments views">
-        <button className={`filter-chip ${tab === 'today' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'today'} onClick={() => setTab('today')}>For today</button>
-        <button className={`filter-chip ${tab === 'past' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'past'} onClick={() => setTab('past')}>Past moments</button>
-      </div>
-      {tab === 'today' ? (
-        <div className="moment-card-list">
-          <button className="moment-prompt-card daily-card" type="button">
-            <span className="moment-kind-icon daily-icon"><Sun size={28} /></span>
-            <span className="moment-card-copy"><span className="prompt-kind">DAILY PROMPT</span><strong>{dailyPrompt}</strong><small>Answer by 10 PM today</small></span>
-            <ChevronRight size={20} />
-          </button>
-          <button className="moment-prompt-card bedtime-card" type="button">
-            <span className="moment-kind-icon bedtime-icon"><Moon size={27} /></span>
-            <span className="moment-card-copy"><span className="prompt-kind">BEDTIME REFLECTION</span><strong>{bedtimePrompt}</strong><small>Your response will be shared at bedtime</small></span>
-            <ChevronRight size={20} />
-          </button>
-        </div>
-      ) : (
-        <section className="past-moments-list">
-          {journalEntries.filter((entry) => entry.type === 'Little Moment').map((entry) => (
-            <article className="past-moment-row" key={entry.id}><span className="past-moment-icon"><Heart size={18} /></span><span><strong>{entry.title}</strong><small>{entry.dateLabel}</small></span><ChevronRight size={18} /></article>
-          ))}
-        </section>
-      )}
-      <button className="journal-entry-link" type="button" onClick={onOpenJournal}><span className="journal-icon"><BookHeart size={22} /></span><span><strong>View your journal</strong><small>See all your moments together</small></span><ChevronRight size={19} /></button>
-    </div>
-  );
-}
-
-function MorePage({ onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: { onOpenJournal: () => void; onSignOut?: () => Promise<void>; onUnlinkPartner?: () => Promise<void>; onExitPreview?: () => void }) {
+function MorePage({ profile, email, onSaveAccountSettings, onChangeAccountEmail, onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: {
+  profile?: AccountProfile;
+  email: string;
+  onSaveAccountSettings?: (input: AccountSettingsInput) => Promise<void>;
+  onChangeAccountEmail?: (email: string) => Promise<void>;
+  onOpenJournal: () => void;
+  onSignOut?: () => Promise<void>;
+  onUnlinkPartner?: () => Promise<void>;
+  onExitPreview?: () => void;
+}) {
   const [confirmUnlink, setConfirmUnlink] = useState(false);
   const [unlinking, setUnlinking] = useState(false);
   const [unlinkError, setUnlinkError] = useState('');
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   async function handleUnlinkPartner() {
     if (!onUnlinkPartner) return;
@@ -543,7 +514,7 @@ function MorePage({ onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: 
       {onSignOut && <PushNotificationsControl />}
       <div className="more-tile-grid">
         <button className="more-tile" type="button"><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Character customization</strong><small>Choose your look</small><ArrowRight size={17} /></button>
-        <button className="more-tile" type="button"><span className="more-tile-icon settings-tile-icon"><Settings2 size={25} /></span><strong>Settings</strong><small>App preferences</small><ArrowRight size={17} /></button>
+        <button className="more-tile" type="button" disabled={!profile || !onSaveAccountSettings || !onChangeAccountEmail} onClick={() => setSettingsOpen(true)}><span className="more-tile-icon settings-tile-icon"><Settings2 size={25} /></span><strong>Settings</strong><small>Profile, email and reminders</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button"><span className="more-tile-icon about-tile-icon"><Info size={25} /></span><strong>About Little Worlds</strong><small>Our story and details</small><ArrowRight size={17} /></button>
         {onSignOut && <button className="more-tile" type="button" onClick={() => void onSignOut()}><span className="more-tile-icon logout-tile-icon"><LogOut size={25} /></span><strong>Log out</strong><small>Sign out of your account</small><ArrowRight size={17} /></button>}
       </div>
@@ -553,8 +524,17 @@ function MorePage({ onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: 
           <ChevronRight size={18} />
         </button>
       )}
-      <p className="preview-disclaimer">Activity content is still sample data; quests, polls, and moments are not saved yet.</p>
+      {onExitPreview && <p className="preview-disclaimer">Preview activity stays on this device and is not saved to an account.</p>}
       {onExitPreview && <button className="preview-exit-button" type="button" onClick={onExitPreview}>Back to sign in</button>}
+      {settingsOpen && profile && onSaveAccountSettings && onChangeAccountEmail && (
+        <AccountSettingsDialog
+          profile={profile}
+          email={email}
+          onClose={() => setSettingsOpen(false)}
+          onSaveProfile={onSaveAccountSettings}
+          onChangeEmail={onChangeAccountEmail}
+        />
+      )}
       {confirmUnlink && (
         <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !unlinking) setConfirmUnlink(false); }}>
           <section className="unlink-dialog" role="alertdialog" aria-modal="true" aria-labelledby="unlink-title" aria-describedby="unlink-description">
@@ -569,36 +549,6 @@ function MorePage({ onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: 
           </section>
         </div>
       )}
-    </div>
-  );
-}
-
-function JournalPage({ onBack }: { onBack: () => void }) {
-  const [filter, setFilter] = useState<'All' | 'Quests' | 'Polls' | 'Little Moments'>('All');
-  const filteredEntries = journalEntries.filter((entry) => filter === 'All' || entry.type === filter.slice(0, -1));
-
-  return (
-    <div className="standard-page journal-page">
-      <button className="back-link" type="button" onClick={onBack}><ArrowLeft size={17} /> More</button>
-      <PageHeading title="Memory Journal" subtitle="Our story, together." />
-      <div className="filter-row segmented-filters journal-filters" role="group" aria-label="Journal filters">
-        {(['All', 'Quests', 'Polls', 'Little Moments'] as const).map((option) => (
-          <button className={`filter-chip ${filter === option ? 'selected' : ''}`} type="button" key={option} aria-pressed={filter === option} onClick={() => setFilter(option)}>{option}</button>
-        ))}
-      </div>
-      <div className="journal-timeline">
-        {filteredEntries.map((entry) => (
-          <article className="journal-timeline-row" key={entry.id}>
-            <time className="journal-date"><strong>{entry.dateLabel === 'Yesterday' ? '20' : entry.dateLabel === 'Sunday' ? '21' : '18'}</strong><span>DEC</span></time>
-            <span className={`journal-entry-icon ${entry.type.toLowerCase().replace(' ', '-')}`}>
-              {entry.type === 'Quest' ? <Star size={21} /> : entry.type === 'Poll' ? <Vote size={21} /> : <Heart size={21} />}
-            </span>
-            <div className="journal-timeline-copy"><span className="eyebrow">{entry.type === 'Quest' ? 'COMPLETED QUEST' : entry.type === 'Poll' ? 'POLL RESULTS' : 'LITTLE MOMENT'}</span><strong>{entry.title}</strong></div>
-            <ChevronRight size={18} />
-          </article>
-        ))}
-        {filteredEntries.length === 0 && <p className="list-empty">No memories in this chapter yet.</p>}
-      </div>
     </div>
   );
 }
