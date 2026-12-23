@@ -14,6 +14,7 @@ export interface AuthenticatedContext {
 }
 
 interface AuthGateProps {
+  onContinuePreview: () => void;
   children: (context: AuthenticatedContext) => ReactNode;
 }
 
@@ -21,7 +22,7 @@ function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
 }
 
-export function AuthGate({ children }: AuthGateProps) {
+export function AuthGate({ children, onContinuePreview }: AuthGateProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionReady, setSessionReady] = useState(false);
   const [accountLoading, setAccountLoading] = useState(false);
@@ -123,7 +124,7 @@ export function AuthGate({ children }: AuthGateProps) {
     return <AuthMessage title="We couldn’t load your account" message={accountError} action="Try again" onAction={() => setRetryCount((count) => count + 1)} />;
   }
 
-  if (!session) return <MagicLinkScreen />;
+  if (!session) return <MagicLinkScreen onContinuePreview={onContinuePreview} />;
 
   if (!profile || !profile.onboarding_completed_at) {
     return (
@@ -155,7 +156,7 @@ function AuthShell({ children }: { children: ReactNode }) {
   );
 }
 
-function MagicLinkScreen() {
+function MagicLinkScreen({ onContinuePreview }: { onContinuePreview: () => void }) {
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -209,6 +210,11 @@ function MagicLinkScreen() {
             </form>
           </>
         )}
+        <div className="auth-preview-action">
+          <div className="auth-divider"><span /> or <span /></div>
+          <button className="auth-secondary-button" type="button" onClick={onContinuePreview}>Explore preview</button>
+          <p>Preview uses sample data on this device and does not save to your account.</p>
+        </div>
       </section>
     </AuthShell>
   );

@@ -50,10 +50,15 @@ const navigation: { id: PageId; label: string; icon: typeof House }[] = [
 ];
 
 function App() {
+  const [previewMode, setPreviewMode] = useState(false);
+
   if (!isSupabaseConfigured()) return <PreviewApp />;
+  if (previewMode) {
+    return <PreviewApp previewMode onExitPreview={() => setPreviewMode(false)} />;
+  }
 
   return (
-    <AuthGate>
+    <AuthGate onContinuePreview={() => setPreviewMode(true)}>
       {(context) => <PreviewApp {...context} />}
     </AuthGate>
   );
@@ -91,7 +96,13 @@ function makePreviewParticipants(profile: AccountProfile, world: WorldSnapshot):
   ];
 }
 
-function PreviewApp({ profile, world, onSignOut }: Partial<AuthenticatedContext> = {}) {
+function PreviewApp({
+  profile,
+  world,
+  onSignOut,
+  previewMode = false,
+  onExitPreview,
+}: Partial<AuthenticatedContext> & { previewMode?: boolean; onExitPreview?: () => void } = {}) {
   const [page, setPage] = useState<PageId>('home');
   const [participants, setParticipants] = useState(() => (
     profile && world ? makePreviewParticipants(profile, world) : initialParticipants
@@ -107,6 +118,7 @@ function PreviewApp({ profile, world, onSignOut }: Partial<AuthenticatedContext>
 
   const ambience = getIslandAmbience(participants.map(({ timeZone }) => timeZone), now);
   const editingParticipant = participants.find(({ id }) => id === editingParticipantId);
+  const previewLabel = profile ? 'SAMPLE ACTIVITY' : previewMode ? 'PREVIEW MODE' : 'LOCAL PREVIEW';
 
   function saveParticipant(updatedParticipant: ParticipantPreview) {
     setParticipants((currentParticipants) => currentParticipants.map((participant) => (
@@ -125,7 +137,7 @@ function PreviewApp({ profile, world, onSignOut }: Partial<AuthenticatedContext>
         <Navigation page={page} onNavigate={setPage} />
         <div className="sidebar-footer">
           <img className="sidebar-mantra" src={betterTogetherArt} alt="Better together" />
-          <span className="sidebar-status"><span className="online-dot" /> {profile ? 'SAMPLE ACTIVITY' : 'LOCAL PREVIEW'}</span>
+          <span className="sidebar-status"><span className="online-dot" /> {previewLabel}</span>
         </div>
       </aside>
 
@@ -134,7 +146,7 @@ function PreviewApp({ profile, world, onSignOut }: Partial<AuthenticatedContext>
           <a className="wordmark mobile-wordmark" href="#home" onClick={(event) => { event.preventDefault(); setPage('home'); }}>
             <img className="wordmark-lockup" src={logoLockup} alt="Little Worlds home" />
           </a>
-          <span className="preview-label"><span />{profile ? 'SAMPLE ACTIVITY' : 'LOCAL PREVIEW'}</span>
+          <span className="preview-label"><span />{previewLabel}</span>
           <button className="profile-button" type="button" aria-label="Open profile settings" onClick={() => setPage('more')}>
             <span>{profile?.display_name.slice(0, 1).toUpperCase() ?? 'M'}</span>
             <span className="profile-online" />
@@ -155,7 +167,7 @@ function PreviewApp({ profile, world, onSignOut }: Partial<AuthenticatedContext>
           {page === 'quests' && <QuestsPage onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
           {page === 'polls' && <PollsPage />}
           {page === 'moments' && <MomentsPage onOpenJournal={() => setPage('journal')} />}
-          {page === 'more' && <MorePage onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} />}
+          {page === 'more' && <MorePage onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onExitPreview={onExitPreview} />}
           {page === 'journal' && <JournalPage onBack={() => setPage('more')} />}
         </main>
       </div>
@@ -468,7 +480,7 @@ function MomentsPage({ onOpenJournal }: { onOpenJournal: () => void }) {
   );
 }
 
-function MorePage({ onOpenJournal, onSignOut }: { onOpenJournal: () => void; onSignOut?: () => Promise<void> }) {
+function MorePage({ onOpenJournal, onSignOut, onExitPreview }: { onOpenJournal: () => void; onSignOut?: () => Promise<void>; onExitPreview?: () => void }) {
   return (
     <div className="standard-page more-page">
       <PageHeading title="More" subtitle="Make Little Worlds your own." />
@@ -480,6 +492,7 @@ function MorePage({ onOpenJournal, onSignOut }: { onOpenJournal: () => void; onS
         {onSignOut && <button className="more-tile" type="button" onClick={() => void onSignOut()}><span className="more-tile-icon logout-tile-icon"><LogOut size={25} /></span><strong>Log out</strong><small>Sign out of your account</small><ArrowRight size={17} /></button>}
       </div>
       <p className="preview-disclaimer">Activity content is still sample data; quests, polls, and moments are not saved yet.</p>
+      {onExitPreview && <button className="preview-exit-button" type="button" onClick={onExitPreview}>Back to sign in</button>}
     </div>
   );
 }

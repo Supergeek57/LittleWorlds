@@ -472,6 +472,9 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .auth-secondary-button { color: #64487e; background: #f5eff9; }
 .auth-text-button { margin-top: 15px; padding: 6px 0; border: 0; color: #806b91; background: transparent; font-size: 11px; font-weight: 800; }
 .auth-success p { margin: 8px 0 18px; color: #746380; font-size: 13px; line-height: 1.5; }
+.auth-preview-action { margin-top: 15px; display: grid; gap: 10px; }
+.auth-preview-action .auth-divider { margin: 0 0 2px; }
+.auth-preview-action p { margin: 0; color: #897a92; font-size: 10px; line-height: 1.4; text-align: center; }
 .auth-error { margin: 2px 0; color: #a23353; font-size: 11px; font-weight: 750; line-height: 1.4; }
 .auth-field-hint { margin: -5px 0 0; color: #8a7a95; font-size: 10px; line-height: 1.4; }
 .species-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
@@ -496,6 +499,7 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .auth-footer { margin: 0; color: #897a92; font-size: 10px; text-align: center; }
 .auth-loading { display: flex; align-items: center; gap: 12px; }
 .auth-loading p { margin: 0; color: #705c80; font-size: 13px; font-weight: 750; }
+.preview-exit-button { margin: 8px auto 0; padding: 6px 12px; display: block; border: 0; color: #775f89; background: transparent; font-size: 11px; font-weight: 800; }
 
 @media (max-width: 540px) {
   .auth-shell { padding: 14px 12px; gap: 8px; }
