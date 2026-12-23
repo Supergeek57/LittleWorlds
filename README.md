@@ -47,8 +47,14 @@ Add the same public VAPID key as `VAPID_PUBLIC_KEY` in Vercel for Preview and Pr
 
 In Supabase **Database → Vault**, add these named secrets:
 
-- `push_project_url`: `https://<your-project-ref>.supabase.co`
-- `push_cron_secret`: the same value as the GitHub `PUSH_CRON_SECRET` secret.
+Run the following in Supabase **SQL Editor**, replacing the placeholders with your own values (never put the cron secret in Git):
+
+```sql
+select vault.create_secret('https://YOUR_PROJECT_REF.supabase.co', 'push_project_url');
+select vault.create_secret('PASTE_THE_SAME_PUSH_CRON_SECRET_AS_GITHUB', 'push_cron_secret');
+```
+
+The first value is your Supabase project URL, not the Vercel URL. The second must exactly match the GitHub Actions `PUSH_CRON_SECRET` secret.
 
 Migration `20261223000700_schedule_push_dispatch.sql` schedules the Supabase cron job to call the Edge Function every minute. This runs inside Supabase rather than a recurring GitHub runner. Morning and bedtime reminders are generated using each profile’s IANA time zone; due Little Moments are released at the recipient’s scheduled delivery time. Push delivery still depends on device permission and the browser/OS being able to receive Web Push; the in-app inbox remains the fallback.
 

@@ -49,11 +49,11 @@ jobs:
       - name: Set Supabase function secrets
         shell: bash
         run: |
-          supabase secrets set --project-ref "$SUPABASE_PROJECT_ID" \
+          supabase secrets set --remote="$SUPABASE_PROJECT_ID" --yes \
             "VAPID_PUBLIC_KEY=$VAPID_PUBLIC_KEY" \
             "VAPID_PRIVATE_KEY=$VAPID_PRIVATE_KEY" \
             "VAPID_SUBJECT=$VAPID_SUBJECT" \
             "PUSH_CRON_SECRET=$PUSH_CRON_SECRET"
 
       - name: Deploy dispatcher
-        run: supabase functions deploy dispatch-notifications --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt
+        run: supabase functions deploy dispatch-notifications --remote="$SUPABASE_PROJECT_ID" --no-verify-jwt --yes
