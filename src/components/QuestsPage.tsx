@@ -172,7 +172,9 @@ export function QuestsPage({ profile, world, onQuestCompleted }: QuestsPageProps
 
   return (
     <div className="standard-page quests-page">
-      <PageHeading title="Quests" subtitle="Little plans you send each other." />
+      <header className="page-heading">
+        <div><h1>Quests</h1><p className="page-subtitle">Little plans you send each other.</p></div>
+      </header>
       <div className="filter-row segmented-filters quest-tabs" role="tablist" aria-label="Sent and received quests">
         <button className={`filter-chip ${tab === 'received' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'received'} onClick={() => setTab('received')}><Inbox size={15} /> Received</button>
         <button className={`filter-chip ${tab === 'sent' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'sent'} onClick={() => setTab('sent')}><Send size={15} /> Sent</button>
