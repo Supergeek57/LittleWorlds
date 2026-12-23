@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { ArrowRight, Check, Copy, Mail, MapPin, Sparkles } from 'lucide-react';
 import logoLockup from '../../assets/logos/logo-lockup-1200.png';
-import { getCurrentSession, requestMagicLink, signOut, subscribeToAuthChanges } from '../services/auth';
+import { getCurrentSession, requestEmailCode, signOut, subscribeToAuthChanges, verifyEmailCode } from '../services/auth';
 import { getProfile, saveOnboardingProfile, type OnboardingProfileInput } from '../services/profiles';
 import { acceptWorldInvite, createWorld, createWorldInvite, getWorldSnapshot, unlinkCurrentWorld } from '../services/worlds';
 import type { AccountProfile, CharacterSpecies, WorldSnapshot } from '../types';
@@ -165,18 +165,50 @@ function AuthShell({ children }: { children: ReactNode }) {
 function MagicLinkScreen({ onContinuePreview }: { onContinuePreview: () => void }) {
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState('');
+  const [code, setCode] = useState('');
+  const [codeStep, setCodeStep] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timerId = window.setTimeout(() => setResendSeconds((seconds) => seconds - 1), 1000);
+    return () => window.clearTimeout(timerId);
+  }, [resendSeconds]);
+
+  async function sendCode(address: string) {
+    const normalizedEmail = address.trim().toLowerCase();
     setBusy(true);
     setError('');
     try {
-      await requestMagicLink(email);
-      setSentTo(email.trim());
+      await requestEmailCode(normalizedEmail);
+      setEmail(normalizedEmail);
+      setSentTo(normalizedEmail);
+      setCode('');
+      setCodeStep(true);
+      setResendSeconds(60);
     } catch (sendError) {
       setError(errorMessage(sendError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await sendCode(email);
+  }
+
+  async function handleCodeSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (code.length !== 6) return;
+    setBusy(true);
+    setError('');
+    try {
+      await verifyEmailCode(sentTo, code);
+    } catch (verifyError) {
+      setError(errorMessage(verifyError));
     } finally {
       setBusy(false);
     }
@@ -186,19 +218,44 @@ function MagicLinkScreen({ onContinuePreview }: { onContinuePreview: () => void 
     <AuthShell>
       <section className="auth-card">
         <span className="auth-icon"><Mail size={24} /></span>
-        {sentTo ? (
+        {codeStep ? (
           <div className="auth-success" aria-live="polite">
             <p className="auth-eyebrow">CHECK YOUR INBOX</p>
-            <h1>Your link is on its way.</h1>
-            <p>We sent a sign-in link to <strong>{sentTo}</strong>. Open it on this device to continue.</p>
-            <button className="auth-secondary-button" type="button" onClick={() => setSentTo('')}>Use a different email</button>
+            <h1>Enter your sign-in code</h1>
+            <p>We sent a six-digit code to <strong>{sentTo}</strong>. Enter it here to continue in this app.</p>
+            <form className="auth-form otp-form" onSubmit={handleCodeSubmit}>
+              <label htmlFor="sign-in-code">Six-digit code</label>
+              <input
+                id="sign-in-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                autoFocus
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="123456"
+              />
+              {error && <p className="auth-error" role="alert">{error}</p>}
+              <button className="auth-primary-button" type="submit" disabled={busy || code.length !== 6}>
+                {busy ? 'Checking code…' : 'Verify and sign in'} <ArrowRight size={17} />
+              </button>
+              <button className="auth-text-button" type="button" disabled={busy || resendSeconds > 0} onClick={() => void sendCode(sentTo)}>
+                {resendSeconds > 0 ? `Resend code in ${resendSeconds}s` : 'Resend code'}
+              </button>
+              <button className="auth-text-button" type="button" disabled={busy} onClick={() => { setCodeStep(false); setCode(''); setError(''); }}>
+                Use a different email
+              </button>
+            </form>
           </div>
         ) : (
           <>
             <p className="auth-eyebrow">YOUR LITTLE WORLD AWAITS</p>
             <h1>Come on in</h1>
-            <p className="auth-description">Sign in with a one-time email link. No password to remember.</p>
-            <form className="auth-form" onSubmit={handleSubmit}>
+            <p className="auth-description">We’ll email you a six-digit sign-in code. No password or link to open.</p>
+            <form className="auth-form" onSubmit={handleEmailSubmit}>
               <label htmlFor="sign-in-email">Email address</label>
               <input
                 id="sign-in-email"
@@ -211,7 +268,7 @@ function MagicLinkScreen({ onContinuePreview }: { onContinuePreview: () => void 
               />
               {error && <p className="auth-error" role="alert">{error}</p>}
               <button className="auth-primary-button" type="submit" disabled={busy}>
-                {busy ? 'Sending link…' : 'Send me a sign-in link'} <ArrowRight size={17} />
+                {busy ? 'Sending code…' : 'Send me a code'} <ArrowRight size={17} />
               </button>
             </form>
           </>

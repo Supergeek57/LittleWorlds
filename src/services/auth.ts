@@ -15,13 +15,24 @@ export function subscribeToAuthChanges(onSession: (session: Session | null) => v
   return () => data.subscription.unsubscribe();
 }
 
-export async function requestMagicLink(email: string) {
+export async function requestEmailCode(email: string) {
   const { error } = await getSupabaseClient().auth.signInWithOtp({
     email: email.trim().toLowerCase(),
-    options: { emailRedirectTo: window.location.origin },
+    options: { shouldCreateUser: true },
   });
 
   if (error) throw error;
+}
+
+export async function verifyEmailCode(email: string, token: string) {
+  const { data, error } = await getSupabaseClient().auth.verifyOtp({
+    email: email.trim().toLowerCase(),
+    token: token.trim(),
+    type: 'email',
+  });
+
+  if (error) throw error;
+  return data;
 }
 
 export async function signOut() {

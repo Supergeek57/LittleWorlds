@@ -502,6 +502,7 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .auth-form > label, .auth-field-label { display: flex; align-items: center; gap: 5px; color: #544065; font-size: 12px; font-weight: 850; }
 .auth-form > input, .auth-form input:not([type='checkbox']) { width: 100%; min-height: 45px; padding: 10px 12px; border: 1px solid #e6dcec; border-radius: 12px; color: #3e2855; background: #fff; font: inherit; font-size: 14px; }
 .auth-form input:focus-visible { outline: 3px solid rgb(128 81 188 / 22%); border-color: #9c72c7; }
+.otp-form #sign-in-code { min-height: 58px; font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace; font-size: 23px; font-weight: 850; letter-spacing: .35em; text-align: center; }
 .auth-primary-button, .auth-secondary-button { min-height: 46px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; border: 1px solid transparent; border-radius: 13px; font-size: 13px; font-weight: 850; }
 .auth-primary-button { color: #fff; background: #7040a6; box-shadow: 0 7px 16px rgb(80 40 122 / 17%); }
 .auth-primary-button:disabled, .auth-secondary-button:disabled { cursor: progress; opacity: .65; }
