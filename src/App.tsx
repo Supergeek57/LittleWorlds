@@ -1,25 +1,32 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   BookHeart,
+  BookOpen,
+  Camera,
   Check,
   ChevronRight,
-  CircleHelp,
-  Clock3,
+  Cookie,
   Flame,
   Heart,
   House,
   ListChecks,
+  LogOut,
   Mail,
   Map,
   MapPin,
   Menu,
   Moon,
+  Palette,
   Plus,
+  Sprout,
   Settings2,
   Sparkles,
+  Star,
   Sun,
   Sunset,
+  Info,
   Vote,
 } from 'lucide-react';
 import logoLockup from '../assets/logos/logo-lockup-1200.png';
@@ -101,8 +108,9 @@ function App() {
           )}
           {page === 'quests' && <QuestsPage onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
           {page === 'polls' && <PollsPage />}
-          {page === 'moments' && <MomentsPage />}
-          {page === 'more' && <MorePage />}
+          {page === 'moments' && <MomentsPage onOpenJournal={() => setPage('journal')} />}
+          {page === 'more' && <MorePage onOpenJournal={() => setPage('journal')} />}
+          {page === 'journal' && <JournalPage onBack={() => setPage('more')} />}
         </main>
       </div>
 
@@ -128,17 +136,19 @@ interface NavigationProps {
 }
 
 function Navigation({ page, onNavigate }: NavigationProps) {
+  const activePage = page === 'journal' ? 'more' : page;
+
   return (
     <div className="nav-items">
       {navigation.map(({ id, label, icon: Icon }) => (
         <button
-          className={`nav-item ${page === id ? 'is-active' : ''}`}
+          className={`nav-item ${activePage === id ? 'is-active' : ''}`}
           key={id}
           type="button"
           onClick={() => onNavigate(id)}
-          aria-current={page === id ? 'page' : undefined}
+          aria-current={activePage === id ? 'page' : undefined}
         >
-          <Icon size={19} strokeWidth={page === id ? 2.2 : 1.8} />
+          <Icon size={19} strokeWidth={activePage === id ? 2.2 : 1.8} />
           <span>{label}</span>
         </button>
       ))}
@@ -167,7 +177,6 @@ function HomePage({ participants, now, ambience, celebrationKey, onEditStatus, o
     <div className="home-page">
       <section className="home-heading">
         <div className="welcome-copy">
-          <p className="eyebrow welcome-eyebrow"><MapPin size={14} /> OUR LITTLE CORNER</p>
           <h1>Welcome home, Miso!</h1>
           <p className="home-subtitle">A little closer, wherever you are.</p>
         </div>
@@ -204,22 +213,23 @@ function HomePage({ participants, now, ambience, celebrationKey, onEditStatus, o
                 : participant.statusNote;
 
               return (
-                <button
-                  className="person-row"
-                  type="button"
-                  key={participant.id}
-                  onClick={() => onEditStatus(participant.id)}
-                  aria-label={`View and update ${participant.displayName}'s status`}
-                >
-                  <span className={`person-avatar ${participant.species}-avatar`}>
-                    <Character species={participant.species} pose={participant.pose} label="" />
-                  </span>
-                  <span className="person-copy">
-                    <strong>{participant.displayName} <small>{participant.relationship}</small></strong>
-                    <span><i className={`presence-dot ${isScheduled ? 'is-away' : ''}`} /> {status}{statusDetail ? ` · ${statusDetail}` : ''}</span>
-                  </span>
-                  <ChevronRight size={19} />
-                </button>
+                <div className="person-row-wrap" key={participant.id}>
+                  {participant.relationship === 'You' ? (
+                    <button
+                      className="person-row"
+                      type="button"
+                      onClick={() => onEditStatus(participant.id)}
+                      aria-label={`View and update ${participant.displayName}'s status`}
+                    >
+                      <PersonStatusContent participant={participant} status={status} statusDetail={statusDetail} isScheduled={Boolean(isScheduled)} />
+                      <ChevronRight size={19} />
+                    </button>
+                  ) : (
+                    <div className="person-row is-readonly" aria-label={`${participant.displayName}'s status`}>
+                      <PersonStatusContent participant={participant} status={status} statusDetail={statusDetail} isScheduled={Boolean(isScheduled)} />
+                    </div>
+                  )}
+                </div>
               );
             })}
           </section>
@@ -253,16 +263,41 @@ function HomePage({ participants, now, ambience, celebrationKey, onEditStatus, o
   );
 }
 
-function PageHeading({ eyebrow, title, action }: { eyebrow: string; title: string; action?: string }) {
+function PersonStatusContent({
+  participant,
+  status,
+  statusDetail,
+  isScheduled,
+}: {
+  participant: ParticipantPreview;
+  status: string;
+  statusDetail: string;
+  isScheduled: boolean;
+}) {
+  return (
+    <>
+      <span className={`person-avatar ${participant.species}-avatar`}>
+        <Character species={participant.species} pose={participant.pose} label="" />
+      </span>
+      <span className="person-copy">
+        <strong>{participant.displayName} <small>{participant.relationship}</small></strong>
+        <span><i className={`presence-dot ${isScheduled ? 'is-away' : ''}`} /> {status}{statusDetail ? ` · ${statusDetail}` : ''}</span>
+      </span>
+    </>
+  );
+}
+
+function PageHeading({ title, subtitle, action }: { title: string; subtitle?: string; action?: string }) {
   return (
     <header className="page-heading">
-      <div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1></div>
+      <div><h1>{title}</h1>{subtitle && <p className="page-subtitle">{subtitle}</p>}</div>
       {action && <button className="icon-action" type="button" aria-label={action}><Plus size={19} /></button>}
     </header>
   );
 }
 
 function QuestsPage({ onQuestCompleted }: { onQuestCompleted: () => void }) {
+  const [filter, setFilter] = useState<'All' | 'Shared' | 'Personal'>('All');
   const [completedQuestIds, setCompletedQuestIds] = useState(
     () => quests.filter((quest) => quest.completed).map(({ id }) => id),
   );
@@ -273,96 +308,162 @@ function QuestsPage({ onQuestCompleted }: { onQuestCompleted: () => void }) {
     onQuestCompleted();
   }
 
-  const openQuests = quests.filter((quest) => !completedQuestIds.includes(quest.id));
-  const completedQuests = quests.filter((quest) => completedQuestIds.includes(quest.id));
+  const filteredQuests = quests.filter((quest) => filter === 'All' || quest.scope === filter);
+  const openQuests = filteredQuests.filter((quest) => !completedQuestIds.includes(quest.id));
+  const completedQuests = filteredQuests.filter((quest) => completedQuestIds.includes(quest.id));
 
   return (
-    <div className="standard-page">
-      <PageHeading eyebrow="LITTLE PLANS, SIDE BY SIDE" title="Quests" action="Create a quest" />
-      <div className="filter-row" role="group" aria-label="Quest filters">
-        <button className="filter-chip selected" type="button">All <span>{quests.length}</span></button>
-        <button className="filter-chip" type="button">For today</button>
-        <button className="filter-chip" type="button">Together</button>
+    <div className="standard-page quests-page">
+      <PageHeading title="Quests" subtitle="Tackle adventures together!" />
+      <div className="filter-row segmented-filters" role="group" aria-label="Quest filters">
+        {(['All', 'Shared', 'Personal'] as const).map((option) => (
+          <button className={`filter-chip ${filter === option ? 'selected' : ''}`} type="button" key={option} aria-pressed={filter === option} onClick={() => setFilter(option)}>
+            {option}{option === 'All' && <span>{quests.length}</span>}
+          </button>
+        ))}
       </div>
       <section className="list-section">
         <div className="section-label-row"><h2>On our minds</h2><span className="section-count">{openQuests.length} open</span></div>
         {openQuests.map((quest) => (
-          <article className="quest-row" key={quest.id}>
-            <button className="check-button" type="button" onClick={() => completeQuest(quest.id)} aria-label={`Mark ${quest.title} complete`}><Check size={15} /></button>
-            <div className="quest-copy"><h3>{quest.title}</h3><span>{quest.category} <span aria-hidden="true">·</span> {quest.dueLabel}</span></div>
-            <span className="quest-shared" aria-label="Shared quest"><Sparkles size={15} /></span>
+          <article className="quest-card" key={quest.id}>
+            <span className={`quest-art quest-art-${quest.category.toLowerCase()}`}>
+              {quest.category === 'Daily' ? <Sprout size={24} /> : quest.category === 'Weekly' ? <Camera size={24} /> : <Star size={24} />}
+            </span>
+            <div className="quest-copy"><h3>{quest.title}</h3><p>{quest.description}</p></div>
+            <div className="quest-actions"><span className={`scope-label ${quest.scope.toLowerCase()}`}>{quest.scope}</span><button className="quest-complete" type="button" onClick={() => completeQuest(quest.id)} aria-label={`Mark ${quest.title} complete`}><Check size={16} /></button></div>
           </article>
         ))}
+        {openQuests.length === 0 && <p className="list-empty">Nothing here just yet.</p>}
       </section>
       <section className="list-section completed-section">
         <div className="section-label-row"><h2>Done together</h2><span className="section-count">A small win</span></div>
         {completedQuests.map((quest) => (
-          <article className="quest-row is-completed" key={quest.id}>
-            <span className="check-button checked"><Check size={15} /></span>
-            <div className="quest-copy"><h3>{quest.title}</h3><span>Celebration on the island</span></div>
+          <article className="quest-card is-completed" key={quest.id}>
+            <span className="quest-art quest-art-done"><Check size={22} /></span>
+            <div className="quest-copy"><h3>{quest.title}</h3><p>Saved to your shared journal</p></div>
+            <span className="scope-label completed-label">Done</span>
           </article>
         ))}
       </section>
+      <button className="add-quest-button" type="button"><Plus size={19} /> Add a quest</button>
     </div>
   );
 }
 
 function PollsPage() {
+  const [selectedOption, setSelectedOption] = useState<string | null>(null);
+
   return (
-    <div className="standard-page">
-      <PageHeading eyebrow="PICK A LITTLE THING" title="Polls" action="Create a poll" />
-      <section className="poll-panel">
-        <div className="panel-topline"><span className="eyebrow">WAITING FOR YOUR PICK</span><span className="poll-status"><span /> One vote in</span></div>
+    <div className="standard-page polls-page">
+      <PageHeading title="Polls" subtitle="Let's decide together!" action="Create a poll" />
+      <section className="poll-panel active-poll-panel">
+        <div className="panel-topline"><span className="active-poll-label">Active poll</span><span className="poll-status"><span /> One vote in</span></div>
         <h2>{samplePoll.question}</h2>
-        <div className="poll-options">
-          {samplePoll.options.map((option, index) => <button className="poll-option" type="button" key={option}><span className="option-letter">{index === 0 ? 'A' : 'B'}</span>{option}<span className="option-radio" /></button>)}
+        <div className="poll-options poll-choice-grid">
+          {samplePoll.options.map((option) => (
+            <button className={`poll-choice ${selectedOption === option ? 'is-selected' : ''}`} type="button" key={option} aria-pressed={selectedOption === option} onClick={() => setSelectedOption(option)}>
+              <span className="cookie-art"><Cookie size={38} /></span><strong>{option}</strong>
+            </button>
+          ))}
         </div>
-        <p className="privacy-note"><CircleHelp size={15} /> Results appear after you have both voted.</p>
+        <div className="poll-vote-status">
+          <span className="vote-avatar vote-one"><Heart size={14} /></span>
+          <span className="vote-avatar vote-two"><Heart size={14} /></span>
+          <p>{selectedOption ? 'You voted! Waiting for your friend…' : 'Choose your favourite. Your pick stays private until both vote.'}</p>
+        </div>
       </section>
-      <div className="history-link"><span>Past polls</span><ChevronRight size={18} /></div>
+      <section className="past-polls-section">
+        <div className="section-label-row"><h2>Past polls</h2><button className="see-all-button" type="button">See all <ArrowRight size={15} /></button></div>
+        <article className="past-poll-card">
+          <div className="past-poll-heading"><span className="past-poll-icon"><Vote size={20} /></span><span><strong>{pastPoll.question}</strong><small>Both voted</small></span></div>
+          {pastPoll.options.map((option) => (
+            <div className="result-row" key={option.label}>
+              <span>{option.label}</span><span className="result-track"><i style={{ width: `${option.percentage}%` }} /></span><strong>{option.percentage}%</strong>
+            </div>
+          ))}
+        </article>
+      </section>
     </div>
   );
 }
 
-function MomentsPage() {
+function MomentsPage({ onOpenJournal }: { onOpenJournal: () => void }) {
+  const [tab, setTab] = useState<'today' | 'past'>('today');
+
   return (
     <div className="standard-page moments-page">
-      <PageHeading eyebrow="A NOTE FROM YOUR PERSON" title="Little Moments" />
-      <section className="inbox-banner">
-        <span className="inbox-icon"><Mail size={24} /></span>
-        <div><p className="eyebrow">IN YOUR MAILBOX</p><h2>One little note, just for you</h2><p>Delivered at your bedtime</p></div>
-        <span className="unread-indicator" aria-label="Unread" />
-      </section>
-      <section className="prompt-card daily-card">
-        <div className="prompt-meta"><span className="prompt-kind">DAILY HELLO</span><span>Today</span></div>
-        <h2>{dailyPrompt}</h2>
-        <button className="text-action" type="button">Write a reply <ChevronRight size={17} /></button>
-      </section>
-      <section className="prompt-card bedtime-card">
-        <div className="prompt-meta"><span className="prompt-kind">BEDTIME REFLECTION</span><span><Clock3 size={13} /> PRIVATE UNTIL 9:30 PM</span></div>
-        <h2>{bedtimePrompt}</h2>
-        <p>Your answer stays private until it reaches them.</p>
-        <button className="text-action" type="button">Write when ready <ChevronRight size={17} /></button>
-      </section>
+      <PageHeading title="Little Moments" subtitle="Small questions. Big connection." />
+      <div className="filter-row segmented-filters" role="tablist" aria-label="Little Moments views">
+        <button className={`filter-chip ${tab === 'today' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'today'} onClick={() => setTab('today')}>For today</button>
+        <button className={`filter-chip ${tab === 'past' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'past'} onClick={() => setTab('past')}>Past moments</button>
+      </div>
+      {tab === 'today' ? (
+        <div className="moment-card-list">
+          <button className="moment-prompt-card daily-card" type="button">
+            <span className="moment-kind-icon daily-icon"><Sun size={28} /></span>
+            <span className="moment-card-copy"><span className="prompt-kind">DAILY PROMPT</span><strong>{dailyPrompt}</strong><small>Answer by 10 PM today</small></span>
+            <ChevronRight size={20} />
+          </button>
+          <button className="moment-prompt-card bedtime-card" type="button">
+            <span className="moment-kind-icon bedtime-icon"><Moon size={27} /></span>
+            <span className="moment-card-copy"><span className="prompt-kind">BEDTIME REFLECTION</span><strong>{bedtimePrompt}</strong><small>Your response will be shared at bedtime</small></span>
+            <ChevronRight size={20} />
+          </button>
+        </div>
+      ) : (
+        <section className="past-moments-list">
+          {journalEntries.filter((entry) => entry.type === 'Little Moment').map((entry) => (
+            <article className="past-moment-row" key={entry.id}><span className="past-moment-icon"><Heart size={18} /></span><span><strong>{entry.title}</strong><small>{entry.dateLabel}</small></span><ChevronRight size={18} /></article>
+          ))}
+        </section>
+      )}
+      <button className="journal-entry-link" type="button" onClick={onOpenJournal}><span className="journal-icon"><BookHeart size={22} /></span><span><strong>View your journal</strong><small>See all your moments together</small></span><ChevronRight size={19} /></button>
     </div>
   );
 }
 
-function MorePage() {
+function MorePage({ onOpenJournal }: { onOpenJournal: () => void }) {
   return (
     <div className="standard-page more-page">
-      <PageHeading eyebrow="YOUR SHARED HISTORY & HOME" title="More" />
-      <section className="journal-preview">
-        <div className="journal-heading"><span className="journal-icon"><BookHeart size={20} /></span><div><h2>Memory Journal</h2><p>Little things worth keeping</p></div><ChevronRight size={18} /></div>
-        <div className="journal-list">
-          {journalEntries.map((entry) => <article className="journal-row" key={entry.id}><span className={`journal-type type-${entry.type.toLowerCase().replace(' ', '-')}`} /> <div><span className="eyebrow">{entry.type}</span><h3>{entry.title}</h3></div><time>{entry.dateLabel}</time></article>)}
-        </div>
-      </section>
-      <div className="settings-list">
-        <button type="button"><span className="settings-icon"><Sparkles size={17} /></span><span><strong>Our characters</strong><small>Make them feel like you</small></span><ChevronRight size={18} /></button>
-        <button type="button"><span className="settings-icon"><Settings2 size={17} /></span><span><strong>Settings</strong><small>Notifications, bedtime, account</small></span><ChevronRight size={18} /></button>
+      <PageHeading title="More" subtitle="Make Little Worlds your own." />
+      <button className="journal-entry-link more-journal-link" type="button" onClick={onOpenJournal}><span className="journal-icon"><BookOpen size={22} /></span><span><strong>Memory Journal</strong><small>Our story, together</small></span><ChevronRight size={19} /></button>
+      <div className="more-tile-grid">
+        <button className="more-tile" type="button"><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Character customization</strong><small>Choose your look</small><ArrowRight size={17} /></button>
+        <button className="more-tile" type="button"><span className="more-tile-icon settings-tile-icon"><Settings2 size={25} /></span><strong>Settings</strong><small>App preferences</small><ArrowRight size={17} /></button>
+        <button className="more-tile" type="button"><span className="more-tile-icon about-tile-icon"><Info size={25} /></span><strong>About Little Worlds</strong><small>Our story and details</small><ArrowRight size={17} /></button>
+        <button className="more-tile" type="button"><span className="more-tile-icon logout-tile-icon"><LogOut size={25} /></span><strong>Log out</strong><small>Sign out of your account</small><ArrowRight size={17} /></button>
       </div>
       <p className="preview-disclaimer">Preview content only. Nothing here is saved or shared yet.</p>
+    </div>
+  );
+}
+
+function JournalPage({ onBack }: { onBack: () => void }) {
+  const [filter, setFilter] = useState<'All' | 'Quests' | 'Polls' | 'Little Moments'>('All');
+  const filteredEntries = journalEntries.filter((entry) => filter === 'All' || entry.type === filter.slice(0, -1));
+
+  return (
+    <div className="standard-page journal-page">
+      <button className="back-link" type="button" onClick={onBack}><ArrowLeft size={17} /> More</button>
+      <PageHeading title="Memory Journal" subtitle="Our story, together." />
+      <div className="filter-row segmented-filters journal-filters" role="group" aria-label="Journal filters">
+        {(['All', 'Quests', 'Polls', 'Little Moments'] as const).map((option) => (
+          <button className={`filter-chip ${filter === option ? 'selected' : ''}`} type="button" key={option} aria-pressed={filter === option} onClick={() => setFilter(option)}>{option}</button>
+        ))}
+      </div>
+      <div className="journal-timeline">
+        {filteredEntries.map((entry) => (
+          <article className="journal-timeline-row" key={entry.id}>
+            <time className="journal-date"><strong>{entry.dateLabel === 'Yesterday' ? '20' : entry.dateLabel === 'Sunday' ? '21' : '18'}</strong><span>DEC</span></time>
+            <span className={`journal-entry-icon ${entry.type.toLowerCase().replace(' ', '-')}`}>
+              {entry.type === 'Quest' ? <Star size={21} /> : entry.type === 'Poll' ? <Vote size={21} /> : <Heart size={21} />}
+            </span>
+            <div className="journal-timeline-copy"><span className="eyebrow">{entry.type === 'Quest' ? 'COMPLETED QUEST' : entry.type === 'Poll' ? 'POLL RESULTS' : 'LITTLE MOMENT'}</span><strong>{entry.title}</strong></div>
+            <ChevronRight size={18} />
+          </article>
+        ))}
+        {filteredEntries.length === 0 && <p className="list-empty">No memories in this chapter yet.</p>}
+      </div>
     </div>
   );
 }

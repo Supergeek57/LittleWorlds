@@ -89,21 +89,29 @@ export function IslandScene({ participants, ambience, now, celebrationKey, onEdi
       <img ref={backgroundRef} className="island-background" src={islandBackgrounds[ambience]} alt="" />
       {participants.map((participant) => {
         const status = getParticipantStatus(participant, now);
+        const characterClassName = `scene-character scene-character-${participant.species}`;
+        const character = (
+          <Character
+            species={participant.species}
+            pose={celebrating ? 'celebrating' : participant.pose}
+            label={`${participant.displayName}, ${status}`}
+          />
+        );
 
-        return (
+        return participant.relationship === 'You' ? (
           <button
-            className={`scene-character scene-character-${participant.species} ${celebrating ? 'is-celebrating' : ''}`}
+            className={`${characterClassName} ${celebrating ? 'is-celebrating' : ''}`}
             type="button"
             key={participant.id}
             onClick={() => onEditStatus(participant.id)}
             aria-label={`View and update ${participant.displayName}'s status: ${status}`}
           >
-            <Character
-              species={participant.species}
-              pose={celebrating ? 'celebrating' : participant.pose}
-              label={`${participant.displayName}, ${status}`}
-            />
+            {character}
           </button>
+        ) : (
+          <span className={`${characterClassName} ${celebrating ? 'is-celebrating' : ''}`} key={participant.id}>
+            {character}
+          </span>
         );
       })}
       {celebrating && (

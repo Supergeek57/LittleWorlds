@@ -1,4 +1,4 @@
-export type PageId = 'home' | 'quests' | 'polls' | 'moments' | 'more';
+export type PageId = 'home' | 'quests' | 'polls' | 'moments' | 'more' | 'journal';
 
 export type CharacterSpecies = 'cat' | 'corgi';
 
@@ -43,7 +43,9 @@ export interface ParticipantPreview {
 export interface QuestPreview {
   id: string;
   title: string;
+  description: string;
   category: 'Daily' | 'Weekly' | 'Special';
+  scope: 'Shared' | 'Personal';
   dueLabel: string;
   completed: boolean;
 }
