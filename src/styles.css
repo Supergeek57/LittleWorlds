@@ -500,6 +500,18 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .auth-loading { display: flex; align-items: center; gap: 12px; }
 .auth-loading p { margin: 0; color: #705c80; font-size: 13px; font-weight: 750; }
 .preview-exit-button { margin: 8px auto 0; padding: 6px 12px; display: block; border: 0; color: #775f89; background: transparent; font-size: 11px; font-weight: 800; }
+.unlink-partner-action { width: 100%; min-height: 65px; margin-top: 20px; padding: 11px 13px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; border: 1px solid #f0dfe5; border-radius: 15px; color: #783f59; background: #fff8f9; }
+.unlink-partner-action strong, .unlink-partner-action small { display: block; }
+.unlink-partner-action strong { font-size: 12px; font-weight: 900; }
+.unlink-partner-action small { margin-top: 3px; color: #927382; font-size: 10px; }
+.unlink-partner-action > svg { flex: 0 0 auto; color: #95677b; }
+.unlink-dialog { width: min(100%, 450px); padding: 23px; border: 1px solid #f0dfe7; border-radius: 21px; color: var(--ink); background: #fffefe; box-shadow: 0 24px 80px rgb(35 18 51 / 25%); }
+.unlink-dialog h2 { margin: 3px 0 9px; color: #421b60; font-size: 23px; font-weight: 900; }
+.unlink-dialog > p:not(.auth-eyebrow, .auth-error) { margin: 0; color: #75647f; font-size: 12px; line-height: 1.55; }
+.unlink-dialog-actions { margin-top: 19px; display: flex; justify-content: flex-end; gap: 9px; }
+.unlink-dialog-actions button { min-height: 42px; padding: 0 13px; border: 1px solid transparent; border-radius: 12px; font-size: 11px; font-weight: 850; }
+.unlink-dialog-actions button:disabled { cursor: progress; opacity: .6; }
+.unlink-confirm-button { color: #fff; background: #a64b69; }
 
 @media (max-width: 540px) {
   .auth-shell { padding: 14px 12px; gap: 8px; }

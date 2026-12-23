@@ -17,7 +17,7 @@ interface IslandSceneProps {
   participants: ParticipantPreview[];
   ambience: IslandAmbience;
   now: Date;
-  celebrationKey: number;
+  celebrationActive: boolean;
   onEditStatus: (participantId: string) => void;
   onOpenMoments: () => void;
 }
@@ -49,8 +49,7 @@ function getMailboxPosition(scene: HTMLDivElement, background: HTMLImageElement)
   };
 }
 
-export function IslandScene({ participants, ambience, now, celebrationKey, onEditStatus, onOpenMoments }: IslandSceneProps) {
-  const [celebrating, setCelebrating] = useState(false);
+export function IslandScene({ participants, ambience, now, celebrationActive, onEditStatus, onOpenMoments }: IslandSceneProps) {
   const [mailboxPosition, setMailboxPosition] = useState<MailboxPosition | null>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const backgroundRef = useRef<HTMLImageElement>(null);
@@ -76,20 +75,12 @@ export function IslandScene({ participants, ambience, now, celebrationKey, onEdi
     };
   }, []);
 
-  useEffect(() => {
-    if (celebrationKey === 0) return;
-
-    setCelebrating(true);
-    const timeoutId = window.setTimeout(() => setCelebrating(false), 2400);
-    return () => window.clearTimeout(timeoutId);
-  }, [celebrationKey]);
-
   return (
     <div ref={sceneRef} className={`island-scene ambience-${ambience}`} aria-label={`Cloudberry Island at ${ambience === 'sunset' ? 'golden hour' : ambience}`}>
       <img ref={backgroundRef} className="island-background" src={islandBackgrounds[ambience]} alt="" />
       {participants.map((participant) => {
         const status = getParticipantStatus(participant, now);
-        const pose = celebrating
+        const pose = celebrationActive
           ? 'celebrating'
           : isSleepingAt(participant, now)
             ? 'sleeping'
@@ -105,7 +96,7 @@ export function IslandScene({ participants, ambience, now, celebrationKey, onEdi
 
         return participant.relationship === 'You' ? (
           <button
-            className={`${characterClassName} ${celebrating ? 'is-celebrating' : ''}`}
+            className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''}`}
             type="button"
             key={participant.id}
             onClick={() => onEditStatus(participant.id)}
@@ -114,12 +105,12 @@ export function IslandScene({ participants, ambience, now, celebrationKey, onEdi
             {character}
           </button>
         ) : (
-          <span className={`${characterClassName} ${celebrating ? 'is-celebrating' : ''}`} key={participant.id}>
+          <span className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''}`} key={participant.id}>
             {character}
           </span>
         );
       })}
-      {celebrating && (
+      {celebrationActive && (
         <div className="celebration-sparkles" aria-hidden="true">
           <span className="celebration-sparkle sparkle-a">✦</span>
           <span className="celebration-sparkle sparkle-b">✧</span>

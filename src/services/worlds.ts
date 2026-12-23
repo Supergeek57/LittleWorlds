@@ -54,3 +54,8 @@ export async function acceptWorldInvite(code: string): Promise<string> {
   if (error) throw error;
   return data as string;
 }
+
+export async function unlinkCurrentWorld(): Promise<void> {
+  const { error } = await getSupabaseClient().rpc('unlink_current_world');
+  if (error) throw error;
+}

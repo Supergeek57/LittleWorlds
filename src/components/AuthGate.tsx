@@ -4,13 +4,14 @@ import { ArrowRight, Check, Copy, Mail, MapPin, Sparkles } from 'lucide-react';
 import logoLockup from '../../assets/logos/logo-lockup-1200.png';
 import { getCurrentSession, requestMagicLink, signOut, subscribeToAuthChanges } from '../services/auth';
 import { getProfile, saveOnboardingProfile, type OnboardingProfileInput } from '../services/profiles';
-import { acceptWorldInvite, createWorld, createWorldInvite, getWorldSnapshot } from '../services/worlds';
+import { acceptWorldInvite, createWorld, createWorldInvite, getWorldSnapshot, unlinkCurrentWorld } from '../services/worlds';
 import type { AccountProfile, CharacterSpecies, WorldSnapshot } from '../types';
 
 export interface AuthenticatedContext {
   profile: AccountProfile;
   world: WorldSnapshot;
   onSignOut: () => Promise<void>;
+  onUnlinkPartner: () => Promise<void>;
 }
 
 interface AuthGateProps {
@@ -118,6 +119,11 @@ export function AuthGate({ children, onContinuePreview }: AuthGateProps) {
     }
   }
 
+  async function handleUnlinkPartner() {
+    await unlinkCurrentWorld();
+    await reloadAccount();
+  }
+
   if (!sessionReady || accountLoading) return <AuthLoading />;
 
   if (accountError) {
@@ -141,7 +147,7 @@ export function AuthGate({ children, onContinuePreview }: AuthGateProps) {
     return <PairingScreen world={world} onRefresh={reloadAccount} onSignOut={handleSignOut} />;
   }
 
-  return children({ profile, world, onSignOut: handleSignOut });
+  return children({ profile, world, onSignOut: handleSignOut, onUnlinkPartner: handleUnlinkPartner });
 }
 
 function AuthShell({ children }: { children: ReactNode }) {

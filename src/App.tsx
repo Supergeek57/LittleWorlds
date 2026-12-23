@@ -100,6 +100,7 @@ function PreviewApp({
   profile,
   world,
   onSignOut,
+  onUnlinkPartner,
   previewMode = false,
   onExitPreview,
 }: Partial<AuthenticatedContext> & { previewMode?: boolean; onExitPreview?: () => void } = {}) {
@@ -109,7 +110,16 @@ function PreviewApp({
   ));
   const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
   const [celebrationKey, setCelebrationKey] = useState(0);
+  const [celebrationActive, setCelebrationActive] = useState(false);
   const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    if (celebrationKey === 0) return;
+
+    setCelebrationActive(true);
+    const timeoutId = window.setTimeout(() => setCelebrationActive(false), 2400);
+    return () => window.clearTimeout(timeoutId);
+  }, [celebrationKey]);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setNow(new Date()), 60_000);
@@ -159,7 +169,7 @@ function PreviewApp({
               participants={participants}
               now={now}
               ambience={ambience}
-              celebrationKey={celebrationKey}
+              celebrationActive={celebrationActive}
               onEditStatus={setEditingParticipantId}
               onOpenMoments={() => setPage('moments')}
             />
@@ -167,7 +177,7 @@ function PreviewApp({
           {page === 'quests' && <QuestsPage onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
           {page === 'polls' && <PollsPage />}
           {page === 'moments' && <MomentsPage onOpenJournal={() => setPage('journal')} />}
-          {page === 'more' && <MorePage onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onExitPreview={onExitPreview} />}
+          {page === 'more' && <MorePage onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
           {page === 'journal' && <JournalPage onBack={() => setPage('more')} />}
         </main>
       </div>
@@ -218,12 +228,12 @@ interface HomePageProps {
   participants: ParticipantPreview[];
   now: Date;
   ambience: IslandAmbience;
-  celebrationKey: number;
+  celebrationActive: boolean;
   onEditStatus: (participantId: string) => void;
   onOpenMoments: () => void;
 }
 
-function HomePage({ participants, now, ambience, celebrationKey, onEditStatus, onOpenMoments }: HomePageProps) {
+function HomePage({ participants, now, ambience, celebrationActive, onEditStatus, onOpenMoments }: HomePageProps) {
   const AmbienceIcon = ambience === 'night' ? Moon : ambience === 'sunset' ? Sunset : Sun;
   const ambienceLabel = ambience === 'night'
     ? 'Night for both'
@@ -250,7 +260,7 @@ function HomePage({ participants, now, ambience, celebrationKey, onEditStatus, o
             participants={participants}
             ambience={ambience}
             now={now}
-            celebrationKey={celebrationKey}
+            celebrationActive={celebrationActive}
             onEditStatus={onEditStatus}
             onOpenMoments={onOpenMoments}
           />
@@ -480,7 +490,23 @@ function MomentsPage({ onOpenJournal }: { onOpenJournal: () => void }) {
   );
 }
 
-function MorePage({ onOpenJournal, onSignOut, onExitPreview }: { onOpenJournal: () => void; onSignOut?: () => Promise<void>; onExitPreview?: () => void }) {
+function MorePage({ onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: { onOpenJournal: () => void; onSignOut?: () => Promise<void>; onUnlinkPartner?: () => Promise<void>; onExitPreview?: () => void }) {
+  const [confirmUnlink, setConfirmUnlink] = useState(false);
+  const [unlinking, setUnlinking] = useState(false);
+  const [unlinkError, setUnlinkError] = useState('');
+
+  async function handleUnlinkPartner() {
+    if (!onUnlinkPartner) return;
+    setUnlinking(true);
+    setUnlinkError('');
+    try {
+      await onUnlinkPartner();
+    } catch (error) {
+      setUnlinkError(error instanceof Error ? error.message : 'Could not unlink this world. Please try again.');
+      setUnlinking(false);
+    }
+  }
+
   return (
     <div className="standard-page more-page">
       <PageHeading title="More" subtitle="Make Little Worlds your own." />
@@ -491,8 +517,28 @@ function MorePage({ onOpenJournal, onSignOut, onExitPreview }: { onOpenJournal: 
         <button className="more-tile" type="button"><span className="more-tile-icon about-tile-icon"><Info size={25} /></span><strong>About Little Worlds</strong><small>Our story and details</small><ArrowRight size={17} /></button>
         {onSignOut && <button className="more-tile" type="button" onClick={() => void onSignOut()}><span className="more-tile-icon logout-tile-icon"><LogOut size={25} /></span><strong>Log out</strong><small>Sign out of your account</small><ArrowRight size={17} /></button>}
       </div>
+      {onUnlinkPartner && (
+        <button className="unlink-partner-action" type="button" onClick={() => setConfirmUnlink(true)}>
+          <span><strong>Unlink from partner</strong><small>Archive this shared world and start fresh</small></span>
+          <ChevronRight size={18} />
+        </button>
+      )}
       <p className="preview-disclaimer">Activity content is still sample data; quests, polls, and moments are not saved yet.</p>
       {onExitPreview && <button className="preview-exit-button" type="button" onClick={onExitPreview}>Back to sign in</button>}
+      {confirmUnlink && (
+        <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !unlinking) setConfirmUnlink(false); }}>
+          <section className="unlink-dialog" role="alertdialog" aria-modal="true" aria-labelledby="unlink-title" aria-describedby="unlink-description">
+            <p className="auth-eyebrow">A CHANGE OF CHAPTER</p>
+            <h2 id="unlink-title">Unlink from your partner?</h2>
+            <p id="unlink-description">This archives the shared world for both of you and ends the current pairing. Your old world stays separate; to connect again, one of you can create a new world and invite the other.</p>
+            {unlinkError && <p className="auth-error" role="alert">{unlinkError}</p>}
+            <div className="unlink-dialog-actions">
+              <button className="secondary-action" type="button" disabled={unlinking} onClick={() => setConfirmUnlink(false)}>Keep our world</button>
+              <button className="unlink-confirm-button" type="button" disabled={unlinking} onClick={() => void handleUnlinkPartner()}>{unlinking ? 'Archiving…' : 'Archive and unlink'}</button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
