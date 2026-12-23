@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { ArrowRight, Check, Copy, Mail, MapPin, Sparkles } from 'lucide-react';
 import logoLockup from '../../assets/logos/logo-lockup-1200.png';
 import { getCurrentSession, requestAccountEmailChange, requestEmailCode, signOut, subscribeToAuthChanges, verifyEmailCode } from '../services/auth';
-import { getProfile, saveAccountSettings, saveOnboardingProfile, type AccountSettingsInput, type OnboardingProfileInput } from '../services/profiles';
+import { getProfile, saveAccountSettings, saveCharacterSpecies, saveOnboardingProfile, type AccountSettingsInput, type OnboardingProfileInput } from '../services/profiles';
 import { acceptWorldInvite, createWorld, createWorldInvite, getWorldSnapshot, unlinkCurrentWorld } from '../services/worlds';
 import { TimeZoneSelect } from './TimeZoneSelect';
 import type { AccountProfile, CharacterSpecies, WorldSnapshot } from '../types';
@@ -15,6 +15,7 @@ export interface AuthenticatedContext {
   onSignOut: () => Promise<void>;
   onUnlinkPartner: () => Promise<void>;
   onSaveAccountSettings: (input: AccountSettingsInput) => Promise<void>;
+  onSaveCharacterSpecies: (species: CharacterSpecies) => Promise<void>;
   onChangeAccountEmail: (email: string) => Promise<void>;
 }
 
@@ -120,6 +121,11 @@ export function AuthGate({ children, onContinuePreview }: AuthGateProps) {
     setProfile(await saveAccountSettings(session.user.id, input));
   }
 
+  async function handleSaveCharacterSpecies(species: CharacterSpecies) {
+    if (!session) return;
+    setProfile(await saveCharacterSpecies(session.user.id, species));
+  }
+
   async function handleChangeAccountEmail(email: string) {
     await requestAccountEmailChange(email);
   }
@@ -167,6 +173,7 @@ export function AuthGate({ children, onContinuePreview }: AuthGateProps) {
     onSignOut: handleSignOut,
     onUnlinkPartner: handleUnlinkPartner,
     onSaveAccountSettings: handleSaveAccountSettings,
+    onSaveCharacterSpecies: handleSaveCharacterSpecies,
     onChangeAccountEmail: handleChangeAccountEmail,
   });
 }

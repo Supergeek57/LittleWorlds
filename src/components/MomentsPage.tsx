@@ -110,7 +110,7 @@ export function MomentsPage({ profile, world, onOpenJournal }: MomentsPageProps)
     <div className="standard-page moments-page">
       <header className="page-heading">
         <div><h1>Little Moments</h1><p className="page-subtitle">Small questions. Big connection.</p></div>
-        {profile && world && <button className="icon-action" type="button" aria-label="Open shared prompt library" onClick={() => setLibraryOpen(true)}><Plus size={19} /></button>}
+        {profile && world && <button className="prompt-library-action" type="button" onClick={() => setLibraryOpen(true)}><Plus size={17} /> Shared prompts</button>}
       </header>
       <div className="filter-row segmented-filters" role="tablist" aria-label="Little Moments views">
         <button className={`filter-chip ${tab === 'today' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'today'} onClick={() => { setTab('today'); setMessage(''); }}>For today</button>
@@ -183,7 +183,7 @@ export function MomentsPage({ profile, world, onOpenJournal }: MomentsPageProps)
             <div className="prompt-catalog-list">
               {(['morning', 'night'] as const).map((kind) => (
                 <section className="prompt-catalog-group" key={kind}>
-                  <h3>{kind === 'morning' ? 'Morning prompts' : 'Bedtime reflections'}</h3>
+                  <h3>{kind === 'morning' ? 'Morning prompts' : 'Bedtime reflections'} <span>{catalog.filter((item) => item.kind === kind).length}</span></h3>
                   {catalog.filter((item) => item.kind === kind).map((item) => (
                     <article className="prompt-catalog-row" key={item.id}>
                       <p>{item.prompt}</p>

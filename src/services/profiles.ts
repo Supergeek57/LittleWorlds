@@ -93,3 +93,15 @@ export async function saveAccountSettings(userId: string, input: AccountSettings
   if (error) throw error;
   return data as AccountProfile;
 }
+
+export async function saveCharacterSpecies(userId: string, species: CharacterSpecies): Promise<AccountProfile> {
+  const { data, error } = await getSupabaseClient()
+    .from('profiles')
+    .update({ character_species: species })
+    .eq('id', userId)
+    .select(profileFields)
+    .single();
+
+  if (error) throw error;
+  return data as AccountProfile;
+}

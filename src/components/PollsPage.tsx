@@ -2,19 +2,22 @@ import { useEffect, useState } from 'react';
 import { Plus, Vote } from 'lucide-react';
 import { PollComposer } from './PollComposer';
 import { PollOptionIcon } from './PollOptionIcon';
+import { Character } from './Character';
 import { castPollVote, createPoll, listWorldPolls, subscribeToPollChanges, type PollRecord } from '../services/polls';
 import type { AccountProfile, WorldSnapshot } from '../types';
 
 interface PollsPageProps {
   profile?: AccountProfile;
   world?: WorldSnapshot;
+  pollDisagreementId?: string | null;
+  pollSurpriseActive: boolean;
 }
 
 function formatPollDate(value: string) {
   return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-export function PollsPage({ profile, world }: PollsPageProps) {
+export function PollsPage({ profile, world, pollDisagreementId, pollSurpriseActive }: PollsPageProps) {
   const [polls, setPolls] = useState<PollRecord[]>([]);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [busyPollId, setBusyPollId] = useState<string | null>(null);
@@ -67,6 +70,8 @@ export function PollsPage({ profile, world }: PollsPageProps) {
 
   const activePolls = polls.filter((poll) => poll.status === 'active');
   const completedPolls = polls.filter((poll) => poll.status === 'closed');
+  const disagreementPoll = completedPolls.find((poll) => poll.id === pollDisagreementId);
+  const partner = world?.members.find((member) => member.id !== profile?.id);
 
   return (
     <div className="standard-page polls-page">
@@ -108,6 +113,13 @@ export function PollsPage({ profile, world }: PollsPageProps) {
 
           <section className="list-section completed-section">
             <div className="section-label-row"><h2>Past polls</h2><span className="section-count">{completedPolls.length}</span></div>
+            {pollSurpriseActive && disagreementPoll && profile && partner && (
+              <div className="poll-disagreement-reaction" role="status" aria-live="polite">
+                <Character species={profile.character_species} pose="surprised" label={`${profile.display_name}, surprised`} />
+                <strong>Different picks!</strong>
+                <Character species={partner.character_species} pose="surprised" label={`${partner.display_name}, surprised`} />
+              </div>
+            )}
             {completedPolls.map((poll) => {
               const totalVotes = poll.votes.length;
               return (

@@ -5,7 +5,7 @@ import sunsetIslandImage from '../../assets/background/cloudberry-sunset-1200.jp
 import nightIslandImage from '../../assets/background/cloudberry-night-1200.jpg';
 import { getParticipantStatus, isSleepingAt } from '../services/participantStatus';
 import { Character } from './Character';
-import type { CharacterPose, IslandAmbience, ParticipantPreview } from '../types';
+import type { CharacterPose, CharacterSpecies, IslandAmbience, ParticipantPreview } from '../types';
 
 const islandBackgrounds: Record<IslandAmbience, string> = {
   day: dayIslandImage,
@@ -18,6 +18,7 @@ interface IslandSceneProps {
   ambience: IslandAmbience;
   now: Date;
   celebrationActive: boolean;
+  pollSurpriseActive: boolean;
   hasUnreadMoments: boolean;
   onEditStatus: (participantId: string) => void;
   onOpenMoments: () => void;
@@ -29,7 +30,23 @@ interface MailboxPosition {
   size: number;
 }
 
-function getMailboxPosition(scene: HTMLDivElement, background: HTMLImageElement): MailboxPosition | null {
+interface CharacterPosition {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+interface BackgroundLayout {
+  sceneWidth: number;
+  sceneHeight: number;
+  imageWidth: number;
+  imageHeight: number;
+  imageLeft: number;
+  imageTop: number;
+}
+
+function getBackgroundLayout(scene: HTMLDivElement, background: HTMLImageElement): BackgroundLayout | null {
   const { width: sceneWidth, height: sceneHeight } = scene.getBoundingClientRect();
   const { naturalWidth, naturalHeight } = background;
 
@@ -40,6 +57,14 @@ function getMailboxPosition(scene: HTMLDivElement, background: HTMLImageElement)
   const imageHeight = naturalHeight * scale;
   const imageLeft = (sceneWidth - imageWidth) * 0.5;
   const imageTop = (sceneHeight - imageHeight) * 0.59;
+
+  return { sceneWidth, sceneHeight, imageWidth, imageHeight, imageLeft, imageTop };
+}
+
+function getMailboxPosition(scene: HTMLDivElement, background: HTMLImageElement): MailboxPosition | null {
+  const layout = getBackgroundLayout(scene, background);
+  if (!layout) return null;
+  const { imageWidth, imageHeight, imageLeft, imageTop } = layout;
   const size = Math.min(126, Math.max(88, imageWidth * 0.12));
 
   // Keep the mailbox base anchored to the same grass point in the source art as cover crops change.
@@ -50,8 +75,33 @@ function getMailboxPosition(scene: HTMLDivElement, background: HTMLImageElement)
   };
 }
 
-export function IslandScene({ participants, ambience, now, celebrationActive, hasUnreadMoments, onEditStatus, onOpenMoments }: IslandSceneProps) {
+function getCharacterPositions(scene: HTMLDivElement, background: HTMLImageElement): Record<CharacterSpecies, CharacterPosition> | null {
+  const layout = getBackgroundLayout(scene, background);
+  if (!layout) return null;
+  const { sceneWidth, sceneHeight, imageWidth, imageHeight, imageLeft, imageTop } = layout;
+  const groundY = imageTop + imageHeight * 0.87;
+
+  const placeCharacter = (sourceCenterX: number, widthRatio: number, minWidth: number, maxWidth: number): CharacterPosition => {
+    const width = Math.min(maxWidth, Math.max(minWidth, sceneWidth * widthRatio));
+    const height = sceneHeight * 0.27;
+    const groundX = imageLeft + imageWidth * sourceCenterX;
+    return {
+      left: groundX - width * 0.5,
+      top: groundY - height,
+      width,
+      height,
+    };
+  };
+
+  return {
+    corgi: placeCharacter(0.39, 0.23, 76, 138),
+    cat: placeCharacter(0.53, 0.21, 72, 128),
+  };
+}
+
+export function IslandScene({ participants, ambience, now, celebrationActive, pollSurpriseActive, hasUnreadMoments, onEditStatus, onOpenMoments }: IslandSceneProps) {
   const [mailboxPosition, setMailboxPosition] = useState<MailboxPosition | null>(null);
+  const [characterPositions, setCharacterPositions] = useState<Record<CharacterSpecies, CharacterPosition> | null>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const backgroundRef = useRef<HTMLImageElement>(null);
 
@@ -63,6 +113,8 @@ export function IslandScene({ participants, ambience, now, celebrationActive, ha
     const updatePosition = () => {
       const position = getMailboxPosition(scene, background);
       if (position) setMailboxPosition(position);
+      const nextCharacterPositions = getCharacterPositions(scene, background);
+      if (nextCharacterPositions) setCharacterPositions(nextCharacterPositions);
     };
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updatePosition);
 
@@ -85,7 +137,9 @@ export function IslandScene({ participants, ambience, now, celebrationActive, ha
           participant={participant}
           now={now}
           celebrationActive={celebrationActive}
+          pollSurpriseActive={pollSurpriseActive}
           staggerIndex={index}
+          position={characterPositions?.[participant.species] ?? null}
           onEditStatus={onEditStatus}
         />
       ))}
@@ -121,13 +175,17 @@ function SceneCharacter({
   participant,
   now,
   celebrationActive,
+  pollSurpriseActive,
   staggerIndex,
+  position,
   onEditStatus,
 }: {
   participant: ParticipantPreview;
   now: Date;
   celebrationActive: boolean;
+  pollSurpriseActive: boolean;
   staggerIndex: number;
+  position: CharacterPosition | null;
   onEditStatus: (participantId: string) => void;
 }) {
   const [poseIndex, setPoseIndex] = useState(0);
@@ -147,15 +205,17 @@ function SceneCharacter({
   }, []);
 
   useEffect(() => {
-    if (celebrationActive || sleeping || reducedMotion) return;
+    if (celebrationActive || pollSurpriseActive || sleeping || reducedMotion) return;
 
     const timeoutId = window.setTimeout(() => setPoseIndex((index) => index + 1), 8500 + staggerIndex * 2600);
     return () => window.clearTimeout(timeoutId);
-  }, [celebrationActive, poseIndex, reducedMotion, sleeping, staggerIndex]);
+  }, [celebrationActive, pollSurpriseActive, poseIndex, reducedMotion, sleeping, staggerIndex]);
 
   const pose: CharacterPose = celebrationActive
     ? 'celebrating'
-    : sleeping
+    : pollSurpriseActive
+      ? 'surprised'
+      : sleeping
       ? 'sleeping'
       : idlePoses[poseIndex % idlePoses.length];
   const characterClassName = `scene-character scene-character-${participant.species}`;
@@ -169,7 +229,8 @@ function SceneCharacter({
 
   return participant.relationship === 'You' ? (
     <button
-      className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''} ${sleeping ? 'is-sleeping' : ''}`}
+      className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''} ${pollSurpriseActive ? 'is-surprised' : ''} ${sleeping ? 'is-sleeping' : ''}`}
+      style={position ? { left: position.left, top: position.top, width: position.width, height: position.height } : { visibility: 'hidden' }}
       type="button"
       onClick={() => onEditStatus(participant.id)}
       aria-label={`View and update ${participant.displayName}'s status: ${status}`}
@@ -177,7 +238,7 @@ function SceneCharacter({
       {character}
     </button>
   ) : (
-    <span className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''} ${sleeping ? 'is-sleeping' : ''}`}>
+    <span className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''} ${pollSurpriseActive ? 'is-surprised' : ''} ${sleeping ? 'is-sleeping' : ''}`} style={position ? { left: position.left, top: position.top, width: position.width, height: position.height } : { visibility: 'hidden' }}>
       {character}
     </span>
   );

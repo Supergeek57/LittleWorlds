@@ -30,6 +30,7 @@ import { participants as initialParticipants } from './data';
 import { Character } from './components/Character';
 import { AuthGate, type AuthenticatedContext } from './components/AuthGate';
 import { AccountSettingsDialog } from './components/AccountSettingsDialog';
+import { CharacterCustomizationDialog } from './components/CharacterCustomizationDialog';
 import { IslandScene } from './components/IslandScene';
 import { JournalPage as LiveJournalPage } from './components/JournalPage';
 import { MomentsPage as LiveMomentsPage } from './components/MomentsPage';
@@ -44,7 +45,7 @@ import { listMyMoments, subscribeToMomentChanges } from './services/moments';
 import { listUnreadNotifications, markQuestNotificationRead, subscribeToNotifications, type QuestNotification } from './services/quests';
 import { pollHasDifferentVotes } from './services/polls';
 import { getWorldStreak, subscribeToWorldStreak, type WorldStreak } from './services/streak';
-import type { AccountProfile, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
+import type { AccountProfile, CharacterSpecies, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
 
 const navigation: { id: PageId; label: string; icon: typeof House }[] = [
   { id: 'home', label: 'Home', icon: House },
@@ -117,6 +118,7 @@ function PreviewApp({
   onSignOut,
   onUnlinkPartner,
   onSaveAccountSettings,
+  onSaveCharacterSpecies,
   onChangeAccountEmail,
   previewMode = false,
   onExitPreview,
@@ -311,7 +313,7 @@ function PreviewApp({
           {page === 'quests' && <QuestsPage profile={profile} world={world} notificationRevision={questNotificationRevision} onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
           {page === 'polls' && <LivePollsPage profile={profile} world={world} pollDisagreementId={pollDisagreementId} pollSurpriseActive={pollSurpriseActive} />}
           {page === 'moments' && <LiveMomentsPage profile={profile} world={world} onOpenJournal={() => setPage('journal')} />}
-          {page === 'more' && <MorePage profile={profile} email={email ?? ''} onSaveAccountSettings={onSaveAccountSettings} onChangeAccountEmail={onChangeAccountEmail} onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
+          {page === 'more' && <MorePage profile={profile} email={email ?? ''} onSaveAccountSettings={onSaveAccountSettings} onSaveCharacterSpecies={onSaveCharacterSpecies} onChangeAccountEmail={onChangeAccountEmail} onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
           {page === 'journal' && <LiveJournalPage profile={profile} world={world} onBack={() => setPage('more')} />}
         </main>
       </div>
@@ -558,10 +560,11 @@ function PageHeading({ title, subtitle, action }: { title: string; subtitle?: st
   );
 }
 
-function MorePage({ profile, email, onSaveAccountSettings, onChangeAccountEmail, onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: {
+function MorePage({ profile, email, onSaveAccountSettings, onSaveCharacterSpecies, onChangeAccountEmail, onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: {
   profile?: AccountProfile;
   email: string;
   onSaveAccountSettings?: (input: AccountSettingsInput) => Promise<void>;
+  onSaveCharacterSpecies?: (species: CharacterSpecies) => Promise<void>;
   onChangeAccountEmail?: (email: string) => Promise<void>;
   onOpenJournal: () => void;
   onSignOut?: () => Promise<void>;
@@ -572,6 +575,7 @@ function MorePage({ profile, email, onSaveAccountSettings, onChangeAccountEmail,
   const [unlinking, setUnlinking] = useState(false);
   const [unlinkError, setUnlinkError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [customizeCharacterOpen, setCustomizeCharacterOpen] = useState(false);
 
   async function handleUnlinkPartner() {
     if (!onUnlinkPartner) return;
@@ -591,7 +595,7 @@ function MorePage({ profile, email, onSaveAccountSettings, onChangeAccountEmail,
       <button className="journal-entry-link more-journal-link" type="button" onClick={onOpenJournal}><span className="journal-icon"><BookOpen size={22} /></span><span><strong>Memory Journal</strong><small>Our story, together</small></span><ChevronRight size={19} /></button>
       {onSignOut && <PushNotificationsControl />}
       <div className="more-tile-grid">
-        <button className="more-tile" type="button"><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Character customization</strong><small>Choose your look</small><ArrowRight size={17} /></button>
+        <button className="more-tile" type="button" disabled={!profile || !onSaveCharacterSpecies} onClick={() => setCustomizeCharacterOpen(true)}><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Customize character</strong><small>Choose cat or corgi</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button" disabled={!profile || !onSaveAccountSettings || !onChangeAccountEmail} onClick={() => setSettingsOpen(true)}><span className="more-tile-icon settings-tile-icon"><Settings2 size={25} /></span><strong>Settings</strong><small>Profile, email and reminders</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button"><span className="more-tile-icon about-tile-icon"><Info size={25} /></span><strong>About Little Worlds</strong><small>Our story and details</small><ArrowRight size={17} /></button>
         {onSignOut && <button className="more-tile" type="button" onClick={() => void onSignOut()}><span className="more-tile-icon logout-tile-icon"><LogOut size={25} /></span><strong>Log out</strong><small>Sign out of your account</small><ArrowRight size={17} /></button>}
@@ -611,6 +615,13 @@ function MorePage({ profile, email, onSaveAccountSettings, onChangeAccountEmail,
           onClose={() => setSettingsOpen(false)}
           onSaveProfile={onSaveAccountSettings}
           onChangeEmail={onChangeAccountEmail}
+        />
+      )}
+      {customizeCharacterOpen && profile && onSaveCharacterSpecies && (
+        <CharacterCustomizationDialog
+          profile={profile}
+          onClose={() => setCustomizeCharacterOpen(false)}
+          onSave={onSaveCharacterSpecies}
         />
       )}
       {confirmUnlink && (
