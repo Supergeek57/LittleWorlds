@@ -65,6 +65,33 @@ export async function createWorld(name = 'Cloudberry Island'): Promise<string> {
   return data as string;
 }
 
+export async function renameWorld(worldId: string, name: string): Promise<void> {
+  const normalizedName = name.trim();
+  if (!normalizedName || normalizedName.length > 60) {
+    throw new Error('Island name must be between 1 and 60 characters.');
+  }
+
+  const { error } = await getSupabaseClient().rpc('rename_world', {
+    p_world_id: worldId,
+    p_name: normalizedName,
+  });
+  if (error) throw error;
+}
+
+export function subscribeToWorldNameChanges(worldId: string, onChange: (name: string) => void) {
+  const channel = getSupabaseClient()
+    .channel(`world-name-${worldId}`)
+    .on('postgres_changes', {
+      event: 'UPDATE',
+      schema: 'public',
+      table: 'worlds',
+      filter: `id=eq.${worldId}`,
+    }, (payload) => onChange((payload.new as { name: string }).name))
+    .subscribe();
+
+  return () => { void getSupabaseClient().removeChannel(channel); };
+}
+
 export async function createWorldInvite(worldId: string): Promise<string> {
   const { data, error } = await getSupabaseClient().rpc('create_world_invite', { p_world_id: worldId });
   if (error) throw error;

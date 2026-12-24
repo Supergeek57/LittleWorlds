@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -124,6 +124,7 @@ function PreviewApp({
   onSaveAccountSettings,
   onSaveCharacterSpecies,
   onChangeAccountEmail,
+  onRenameWorld,
   previewMode = false,
   onExitPreview,
 }: Partial<AuthenticatedContext> & { previewMode?: boolean; onExitPreview?: () => void } = {}) {
@@ -311,6 +312,7 @@ function PreviewApp({
             <HomePage
               participants={participants}
               welcomeName={profile?.first_name?.trim() || participants.find((participant) => participant.relationship === 'You')?.displayName || 'friend'}
+              worldName={world?.name}
               worldId={world?.id}
               now={now}
               ambience={ambience}
@@ -325,7 +327,7 @@ function PreviewApp({
           {page === 'quests' && <QuestsPage profile={profile} world={world} now={now} notificationRevision={questNotificationRevision} onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
           {page === 'polls' && <LivePollsPage profile={profile} world={world} pollOutcome={pollReactionActive ? pollOutcome : null} />}
           {page === 'moments' && <LiveMomentsPage profile={profile} world={world} onOpenJournal={() => setPage('journal')} />}
-          {page === 'more' && <MorePage profile={profile} email={email ?? ''} onSaveAccountSettings={onSaveAccountSettings} onSaveCharacterSpecies={onSaveCharacterSpecies} onChangeAccountEmail={onChangeAccountEmail} onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
+          {page === 'more' && <MorePage profile={profile} world={world} email={email ?? ''} onSaveAccountSettings={onSaveAccountSettings} onSaveCharacterSpecies={onSaveCharacterSpecies} onChangeAccountEmail={onChangeAccountEmail} onRenameWorld={onRenameWorld} onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
           {page === 'journal' && <LiveJournalPage profile={profile} world={world} onBack={() => setPage('more')} />}
         </main>
       </div>
@@ -393,6 +395,7 @@ function Navigation({ page, onNavigate }: NavigationProps) {
 interface HomePageProps {
   participants: ParticipantPreview[];
   welcomeName: string;
+  worldName?: string;
   worldId?: string;
   now: Date;
   ambience: IslandAmbience;
@@ -404,7 +407,7 @@ interface HomePageProps {
   onOpenMoments: () => void;
 }
 
-function HomePage({ participants, welcomeName, worldId, now, ambience, celebrationActive, pollReaction, unreadMomentCount, onEditStatus, onViewPartner, onOpenMoments }: HomePageProps) {
+function HomePage({ participants, welcomeName, worldName, worldId, now, ambience, celebrationActive, pollReaction, unreadMomentCount, onEditStatus, onViewPartner, onOpenMoments }: HomePageProps) {
   const [worldStreak, setWorldStreak] = useState<WorldStreak | null>(null);
   const [streakLoading, setStreakLoading] = useState(Boolean(worldId));
   const [streakUnavailable, setStreakUnavailable] = useState(false);
@@ -467,7 +470,7 @@ function HomePage({ participants, welcomeName, worldId, now, ambience, celebrati
       <div className="home-grid">
         <section className="scene-wrap" aria-label="Your shared island">
           <div className="scene-heading">
-            <span className="location-pill"><MapPin size={14} /> CLOUDBERRY ISLAND</span>
+            <span className="location-pill"><MapPin size={14} /> {worldName || 'Cloudberry Island'}</span>
           </div>
           <span className="scene-map-mark" aria-hidden="true"><Map size={19} /></span>
           <IslandScene
@@ -638,12 +641,14 @@ function PageHeading({ title, subtitle, action }: { title: string; subtitle?: st
   );
 }
 
-function MorePage({ profile, email, onSaveAccountSettings, onSaveCharacterSpecies, onChangeAccountEmail, onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: {
+function MorePage({ profile, world, email, onSaveAccountSettings, onSaveCharacterSpecies, onChangeAccountEmail, onRenameWorld, onOpenJournal, onSignOut, onUnlinkPartner, onExitPreview }: {
   profile?: AccountProfile;
+  world?: WorldSnapshot;
   email: string;
   onSaveAccountSettings?: (input: AccountSettingsInput) => Promise<void>;
   onSaveCharacterSpecies?: (species: CharacterSpecies) => Promise<void>;
   onChangeAccountEmail?: (email: string) => Promise<void>;
+  onRenameWorld?: (name: string) => Promise<void>;
   onOpenJournal: () => void;
   onSignOut?: () => Promise<void>;
   onUnlinkPartner?: () => Promise<void>;
@@ -655,6 +660,10 @@ function MorePage({ profile, email, onSaveAccountSettings, onSaveCharacterSpecie
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customizeCharacterOpen, setCustomizeCharacterOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [islandNameOpen, setIslandNameOpen] = useState(false);
+  const [islandName, setIslandName] = useState('');
+  const [savingIslandName, setSavingIslandName] = useState(false);
+  const [islandNameError, setIslandNameError] = useState('');
 
   async function handleUnlinkPartner() {
     if (!onUnlinkPartner) return;
@@ -668,12 +677,28 @@ function MorePage({ profile, email, onSaveAccountSettings, onSaveCharacterSpecie
     }
   }
 
+  async function handleRenameWorld(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!onRenameWorld) return;
+    setSavingIslandName(true);
+    setIslandNameError('');
+    try {
+      await onRenameWorld(islandName);
+      setIslandNameOpen(false);
+    } catch (error) {
+      setIslandNameError(error instanceof Error ? error.message : 'Could not update your island name.');
+    } finally {
+      setSavingIslandName(false);
+    }
+  }
+
   return (
     <div className="standard-page more-page">
       <PageHeading title="More" subtitle="Make Little Worlds your own." />
       <button className="journal-entry-link more-journal-link" type="button" onClick={onOpenJournal}><span className="journal-icon"><BookOpen size={22} /></span><span><strong>Memory Journal</strong><small>Our story, together</small></span><ChevronRight size={19} /></button>
       {onSignOut && <PushNotificationsControl />}
       <div className="more-tile-grid">
+        {world && onRenameWorld && <button className="more-tile" type="button" onClick={() => { setIslandName(world.name); setIslandNameError(''); setIslandNameOpen(true); }}><span className="more-tile-icon island-tile-icon"><Map size={25} /></span><strong>Shared island</strong><small>{world.name}</small><ArrowRight size={17} /></button>}
         <button className="more-tile" type="button" disabled={!profile || !onSaveCharacterSpecies} onClick={() => setCustomizeCharacterOpen(true)}><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Customize companion</strong><small>Update species and style</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button" disabled={!profile || !onSaveAccountSettings || !onChangeAccountEmail} onClick={() => setSettingsOpen(true)}><span className="more-tile-icon settings-tile-icon"><Settings2 size={25} /></span><strong>Settings</strong><small>Profile, email and reminders</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button" onClick={() => setAboutOpen(true)}><span className="more-tile-icon about-tile-icon"><Info size={25} /></span><strong>About Little Worlds</strong><small>Our story and details</small><ArrowRight size={17} /></button>
@@ -687,6 +712,22 @@ function MorePage({ profile, email, onSaveAccountSettings, onSaveCharacterSpecie
       )}
       {onExitPreview && <p className="preview-disclaimer">Preview activity stays on this device and is not saved to an account.</p>}
       {onExitPreview && <button className="preview-exit-button" type="button" onClick={onExitPreview}>Back to sign in</button>}
+      {islandNameOpen && world && onRenameWorld && (
+        <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !savingIslandName) setIslandNameOpen(false); }}>
+          <section className="feature-dialog" role="dialog" aria-modal="true" aria-labelledby="island-name-title">
+            <header className="dialog-heading">
+              <div><p className="auth-eyebrow">YOUR SHARED WORLD</p><h2 id="island-name-title">Name your island</h2></div>
+              <button className="dialog-close" type="button" aria-label="Close island name editor" disabled={savingIslandName} onClick={() => setIslandNameOpen(false)}><X size={19} /></button>
+            </header>
+            <form className="auth-form" onSubmit={(event) => void handleRenameWorld(event)}>
+              <label htmlFor="shared-island-name">Island name</label>
+              <input id="shared-island-name" required maxLength={60} value={islandName} onChange={(event) => setIslandName(event.target.value)} />
+              {islandNameError && <p className="auth-error" role="alert">{islandNameError}</p>}
+              <button className="auth-primary-button" type="submit" disabled={savingIslandName || !islandName.trim()}>{savingIslandName ? 'Saving…' : 'Save island name'}</button>
+            </form>
+          </section>
+        </div>
+      )}
       {aboutOpen && (
         <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAboutOpen(false); }}>
           <section className="feature-dialog about-dialog" role="dialog" aria-modal="true" aria-labelledby="about-little-worlds-title">

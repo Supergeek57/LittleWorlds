@@ -4,7 +4,7 @@ import { ArrowRight, Check, Copy, Mail, MapPin, Sparkles } from 'lucide-react';
 import logoLockup from '../../assets/logos/logo-lockup-1200.png';
 import { getCurrentSession, requestAccountEmailChange, requestEmailCode, signOut, subscribeToAuthChanges, verifyEmailCode } from '../services/auth';
 import { getProfile, saveAccountSettings, saveCharacterSpecies, saveOnboardingProfile, type AccountSettingsInput, type OnboardingProfileInput } from '../services/profiles';
-import { acceptWorldInvite, createWorld, createWorldInvite, getWorldSnapshot, unlinkCurrentWorld } from '../services/worlds';
+import { acceptWorldInvite, createWorld, createWorldInvite, getWorldSnapshot, renameWorld, subscribeToWorldNameChanges, unlinkCurrentWorld } from '../services/worlds';
 import { TimeZoneSelect } from './TimeZoneSelect';
 import { TimeFieldInfo } from './TimeFieldInfo';
 import type { AccountProfile, CharacterSpecies, WorldSnapshot } from '../types';
@@ -18,6 +18,7 @@ export interface AuthenticatedContext {
   onSaveAccountSettings: (input: AccountSettingsInput) => Promise<void>;
   onSaveCharacterSpecies: (species: CharacterSpecies) => Promise<void>;
   onChangeAccountEmail: (email: string) => Promise<void>;
+  onRenameWorld: (name: string) => Promise<void>;
 }
 
 interface AuthGateProps {
@@ -96,6 +97,14 @@ export function AuthGate({ children, onContinuePreview }: AuthGateProps) {
     };
   }, [retryCount, session?.user.id, sessionReady]);
 
+  useEffect(() => {
+    if (!world?.id) return;
+    const worldId = world.id;
+    return subscribeToWorldNameChanges(worldId, (name) => {
+      setWorld((current) => current?.id === worldId ? { ...current, name } : current);
+    });
+  }, [world?.id]);
+
   async function reloadAccount() {
     if (!session) return;
     setAccountError('');
@@ -129,6 +138,13 @@ export function AuthGate({ children, onContinuePreview }: AuthGateProps) {
 
   async function handleChangeAccountEmail(email: string) {
     await requestAccountEmailChange(email);
+  }
+
+  async function handleRenameWorld(name: string) {
+    if (!session || !world) throw new Error('There is no active shared island to rename.');
+    const normalizedName = name.trim();
+    await renameWorld(world.id, normalizedName);
+    setWorld((current) => current?.id === world.id ? { ...current, name: normalizedName } : current);
   }
 
   async function handleSignOut() {
@@ -176,6 +192,7 @@ export function AuthGate({ children, onContinuePreview }: AuthGateProps) {
     onSaveAccountSettings: handleSaveAccountSettings,
     onSaveCharacterSpecies: handleSaveCharacterSpecies,
     onChangeAccountEmail: handleChangeAccountEmail,
+    onRenameWorld: handleRenameWorld,
   });
 }
 

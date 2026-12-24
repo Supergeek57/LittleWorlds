@@ -34,7 +34,7 @@ export function CharacterCustomizationDialog({ profile, onClose, onSave }: Chara
           <div><p className="auth-eyebrow">YOUR ISLAND COMPANION</p><h2 id="character-customization-title">Customize character</h2></div>
           <button className="dialog-close" type="button" aria-label="Close character customization" disabled={busy} onClick={onClose}><X size={19} /></button>
         </header>
-        <p className="feature-form-note">Choose the animal that represents you on Cloudberry Island.</p>
+        <p className="feature-form-note">Choose your companion's species.</p>
         <div className="character-species-grid" role="group" aria-label="Choose your animal">
           {(['cat', 'corgi'] as const).map((choice) => (
             <button className={`character-species-choice ${species === choice ? 'is-selected' : ''}`} type="button" key={choice} aria-pressed={species === choice} onClick={() => setSpecies(choice)}>
