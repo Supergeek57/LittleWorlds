@@ -28,24 +28,25 @@ export async function getWorldSnapshot(userId: string): Promise<WorldSnapshot | 
       .select('id, display_name, character_species, time_zone, morning_time, bedtime, status, status_note')
       .in('id', memberIds),
     client.from('status_schedules')
-      .select('user_id, status, days_of_week, start_time, end_time')
+      .select('user_id, status, days_of_week, start_time, end_time, position')
       .in('user_id', memberIds)
       .eq('enabled', true)
-      .order('created_at', { ascending: false }),
+      .order('position', { ascending: true }),
   ]);
 
   if (profilesResult.error) throw profilesResult.error;
   if (schedulesResult.error) throw schedulesResult.error;
 
-  const scheduleByUser = new Map<string, StatusSchedule>();
+  const schedulesByUser = new Map<string, StatusSchedule[]>();
   for (const schedule of schedulesResult.data ?? []) {
-    if (scheduleByUser.has(schedule.user_id)) continue;
-    scheduleByUser.set(schedule.user_id, {
+    const userSchedules = schedulesByUser.get(schedule.user_id) ?? [];
+    userSchedules.push({
       status: schedule.status as StatusSchedule['status'],
       days: schedule.days_of_week,
       startTime: schedule.start_time.slice(0, 5),
       endTime: schedule.end_time.slice(0, 5),
     });
+    schedulesByUser.set(schedule.user_id, userSchedules);
   }
 
   return {
@@ -53,7 +54,7 @@ export async function getWorldSnapshot(userId: string): Promise<WorldSnapshot | 
     name: worldResult.data.name,
     members: (profilesResult.data ?? []).map((member) => ({
       ...member,
-      schedule: scheduleByUser.get(member.id) ?? null,
+      schedules: schedulesByUser.get(member.id) ?? [],
     })) as WorldMemberProfile[],
   };
 }

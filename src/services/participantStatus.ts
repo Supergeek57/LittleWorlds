@@ -64,22 +64,21 @@ export function isSleepingAt(participant: ParticipantPreview, date: Date) {
 }
 
 export function getParticipantStatus(participant: ParticipantPreview, date: Date): ParticipantStatus {
-  if (participant.schedule && isScheduleActive(participant.schedule, participant.timeZone, date)) {
-    return participant.schedule.status;
-  }
+  const activeSchedule = participant.schedules.find((schedule) => isScheduleActive(schedule, participant.timeZone, date));
+  if (activeSchedule) return activeSchedule.status;
 
   if (isSleepingAt(participant, date)) return 'Sleeping';
 
   return participant.status;
 }
 
-function isDaytime(timeZone: string, date: Date) {
+export function isDaytimeAt(timeZone: string, date: Date) {
   const { hour } = getLocalTimeParts(timeZone, date);
   return hour >= 6 && hour < 18;
 }
 
 export function getIslandAmbience(timeZones: string[], date: Date): IslandAmbience {
-  const daytime = timeZones.map((timeZone) => isDaytime(timeZone, date));
+  const daytime = timeZones.map((timeZone) => isDaytimeAt(timeZone, date));
 
   if (daytime.every(Boolean)) return 'day';
   if (daytime.every((isDay) => !isDay)) return 'night';

@@ -39,7 +39,7 @@ export interface ParticipantPreview {
   bedtime: string;
   status: ParticipantStatus;
   statusNote: string;
-  schedule: StatusSchedule | null;
+  schedules: StatusSchedule[];
 }
 
 export interface AccountProfile {
@@ -65,7 +65,7 @@ export interface WorldMemberProfile {
   bedtime: string;
   status: ParticipantStatus;
   status_note: string;
-  schedule: StatusSchedule | null;
+  schedules: StatusSchedule[];
 }
 
 export interface WorldSnapshot {

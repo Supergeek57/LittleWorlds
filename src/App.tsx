@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Flame,
   Heart,
+  Clock3,
   House,
   ListChecks,
   LogOut,
@@ -39,7 +40,7 @@ import { PushNotificationsControl } from './components/PushNotificationsControl'
 import { QuestsPage } from './components/QuestsPage';
 import { StatusDialog } from './components/StatusDialog';
 import { isSupabaseConfigured } from './lib/supabase';
-import { formatSchedule, getIslandAmbience, getParticipantStatus, isScheduleActive } from './services/participantStatus';
+import { formatSchedule, getIslandAmbience, getParticipantStatus, isDaytimeAt, isScheduleActive } from './services/participantStatus';
 import { saveParticipantStatus, type AccountSettingsInput } from './services/profiles';
 import { listMyMoments, subscribeToMomentChanges } from './services/moments';
 import { listUnreadNotifications, markQuestNotificationRead, subscribeToNotifications, type QuestNotification } from './services/quests';
@@ -89,7 +90,7 @@ function makePreviewParticipants(profile: AccountProfile, world: WorldSnapshot):
     bedtime: member.bedtime,
     status: member.status,
     statusNote: member.status_note,
-    schedule: member.schedule,
+    schedules: member.schedules,
   });
   const savedSelf = world.members.find((member) => member.id === profile.id);
   const ownProfile: WorldMemberProfile = {
@@ -101,7 +102,7 @@ function makePreviewParticipants(profile: AccountProfile, world: WorldSnapshot):
     bedtime: profile.bedtime,
     status: profile.status,
     status_note: profile.status_note,
-    schedule: savedSelf?.schedule ?? null,
+    schedules: savedSelf?.schedules ?? [],
   };
   const partner = world.members.find((member) => member.id !== profile.id);
 
@@ -128,6 +129,7 @@ function PreviewApp({
     profile && world ? makePreviewParticipants(profile, world) : initialParticipants
   ));
   const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
+  const [viewingPartnerId, setViewingPartnerId] = useState<string | null>(null);
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [celebrationActive, setCelebrationActive] = useState(false);
   const [pollOutcome, setPollOutcome] = useState<{ pollId: string; outcome: PollOutcome } | null>(null);
@@ -260,7 +262,7 @@ function PreviewApp({
       await saveParticipantStatus({
         status: updatedParticipant.status,
         statusNote: updatedParticipant.statusNote,
-        schedule: updatedParticipant.schedule,
+        schedules: updatedParticipant.schedules,
       });
     }
 
@@ -307,6 +309,7 @@ function PreviewApp({
               pollReaction={pollReactionActive ? pollOutcome?.outcome ?? null : null}
               unreadMomentCount={unreadMomentCount}
               onEditStatus={setEditingParticipantId}
+              onViewPartner={setViewingPartnerId}
               onOpenMoments={() => setPage('moments')}
             />
           )}
@@ -339,6 +342,13 @@ function PreviewApp({
           persisted={Boolean(profile)}
           onClose={() => setEditingParticipantId(null)}
           onSave={saveParticipant}
+        />
+      )}
+      {participants.find((participant) => participant.id === viewingPartnerId) && (
+        <PartnerStatusDialog
+          participant={participants.find((participant) => participant.id === viewingPartnerId)!}
+          now={now}
+          onClose={() => setViewingPartnerId(null)}
         />
       )}
     </div>
@@ -380,20 +390,25 @@ interface HomePageProps {
   pollReaction: PollOutcome | null;
   unreadMomentCount: number;
   onEditStatus: (participantId: string) => void;
+  onViewPartner: (participantId: string) => void;
   onOpenMoments: () => void;
 }
 
-function HomePage({ participants, worldId, now, ambience, celebrationActive, pollReaction, unreadMomentCount, onEditStatus, onOpenMoments }: HomePageProps) {
+function HomePage({ participants, worldId, now, ambience, celebrationActive, pollReaction, unreadMomentCount, onEditStatus, onViewPartner, onOpenMoments }: HomePageProps) {
   const [worldStreak, setWorldStreak] = useState<WorldStreak | null>(null);
   const [streakLoading, setStreakLoading] = useState(Boolean(worldId));
   const [streakUnavailable, setStreakUnavailable] = useState(false);
   const utcDate = now.toISOString().slice(0, 10);
-  const AmbienceIcon = ambience === 'night' ? Moon : ambience === 'sunset' ? Sunset : Sun;
-  const ambienceLabel = ambience === 'night'
-    ? 'Night for both'
-    : ambience === 'sunset'
-      ? 'Golden hour'
-      : 'Day for both';
+  const you = participants.find((participant) => participant.relationship === 'You');
+  const partner = participants.find((participant) => participant.relationship !== 'You');
+  const youHasDay = you ? isDaytimeAt(you.timeZone, now) : false;
+  const partnerHasDay = partner ? isDaytimeAt(partner.timeZone, now) : youHasDay;
+  const AmbienceIcon = youHasDay === partnerHasDay ? (youHasDay ? Sun : Moon) : Sunset;
+  const ambienceLabel = youHasDay === partnerHasDay
+    ? `${youHasDay ? 'Day' : 'Night'} for everyone`
+    : youHasDay
+      ? `Day for you + night for ${partner?.displayName ?? 'your person'}`
+      : `Night for you + day for ${partner?.displayName ?? 'your person'}`;
 
   useEffect(() => {
     if (!worldId) {
@@ -456,19 +471,19 @@ function HomePage({ participants, worldId, now, ambience, celebrationActive, pol
             onOpenMoments={onOpenMoments}
           />
           <div className="scene-caption">
-            <span className="weather-pill"><AmbienceIcon size={15} /> {ambienceLabel}</span>
+              <span className="weather-pill"><AmbienceIcon size={15} /> {ambienceLabel}</span>
           </div>
         </section>
 
         <aside className="home-side-content" aria-label="Island updates">
           <section className="people-panel side-panel">
-            <div className="side-panel-heading"><h2>Together here</h2><Heart size={21} /></div>
+            <div className="side-panel-heading"><h2>Who's here?</h2><Heart size={21} /></div>
             {participants.map((participant) => {
-              const isScheduled = participant.schedule
-                && isScheduleActive(participant.schedule, participant.timeZone, now);
+              const activeSchedule = participant.schedules.find((schedule) => isScheduleActive(schedule, participant.timeZone, now));
+              const isScheduled = Boolean(activeSchedule);
               const status = getParticipantStatus(participant, now);
-              const statusDetail = isScheduled && participant.schedule
-                ? formatSchedule(participant.schedule)
+              const statusDetail = activeSchedule
+                ? formatSchedule(activeSchedule)
                 : participant.statusNote;
 
               return (
@@ -480,13 +495,14 @@ function HomePage({ participants, worldId, now, ambience, celebrationActive, pol
                       onClick={() => onEditStatus(participant.id)}
                       aria-label={`View and update ${participant.displayName}'s status`}
                     >
-                      <PersonStatusContent participant={participant} status={status} statusDetail={statusDetail} isScheduled={Boolean(isScheduled)} />
+                      <PersonStatusContent participant={participant} status={status} statusDetail={statusDetail} isScheduled={Boolean(isScheduled)} now={now} />
                       <ChevronRight size={19} />
                     </button>
                   ) : (
-                    <div className="person-row is-readonly" aria-label={`${participant.displayName}'s status`}>
-                      <PersonStatusContent participant={participant} status={status} statusDetail={statusDetail} isScheduled={Boolean(isScheduled)} />
-                    </div>
+                    <button className="person-row" type="button" onClick={() => onViewPartner(participant.id)} aria-label={`View ${participant.displayName}'s status and daily routine`}>
+                      <PersonStatusContent participant={participant} status={status} statusDetail={statusDetail} isScheduled={Boolean(isScheduled)} now={now} />
+                      <ChevronRight size={19} />
+                    </button>
                   )}
                 </div>
               );
@@ -532,11 +548,13 @@ function PersonStatusContent({
   status,
   statusDetail,
   isScheduled,
+  now,
 }: {
   participant: ParticipantPreview;
   status: string;
   statusDetail: string;
   isScheduled: boolean;
+  now: Date;
 }) {
   return (
     <>
@@ -546,8 +564,53 @@ function PersonStatusContent({
       <span className="person-copy">
         <strong>{participant.displayName} <small>{participant.relationship}</small></strong>
         <span><i className={`presence-dot ${isScheduled ? 'is-away' : ''}`} /> {status}{statusDetail ? ` · ${statusDetail}` : ''}</span>
+        <time className="person-local-time" dateTime={now.toISOString()}><Clock3 size={12} /> {formatLocalClock(participant.timeZone, now)}</time>
       </span>
     </>
+  );
+}
+
+function formatLocalClock(timeZone: string, date: Date) {
+  return new Intl.DateTimeFormat(undefined, {
+    timeZone,
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+}
+
+function formatProfileTime(value: string) {
+  const [hour, minute] = value.slice(0, 5).split(':').map(Number);
+  const suffix = hour < 12 ? 'am' : 'pm';
+  const displayHour = hour % 12 || 12;
+  return `${displayHour}${minute ? `:${String(minute).padStart(2, '0')}` : ''}${suffix}`;
+}
+
+function PartnerStatusDialog({ participant, now, onClose }: { participant: ParticipantPreview; now: Date; onClose: () => void }) {
+  const currentStatus = getParticipantStatus(participant, now);
+
+  return (
+    <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="status-dialog partner-status-dialog" role="dialog" aria-modal="true" aria-labelledby="partner-status-title">
+        <header className="dialog-heading">
+          <div><p className="eyebrow">A LITTLE LOOK AT THEIR DAY</p><h2 id="partner-status-title">{participant.displayName}</h2></div>
+          <button className="dialog-close" type="button" aria-label="Close partner details" onClick={onClose}><X size={19} /></button>
+        </header>
+        <div className="partner-current-time"><Clock3 size={17} /><span><strong>{formatLocalClock(participant.timeZone, now)}</strong><small>local time</small></span></div>
+        <section className="partner-routine-section">
+          <h3>Right now</h3>
+          <p>{currentStatus}{participant.statusNote ? ` · ${participant.statusNote}` : ''}</p>
+        </section>
+        <section className="partner-routine-section">
+          <h3>A usual day</h3>
+          {participant.schedules.length > 0
+            ? participant.schedules.map((schedule, index) => <p key={`${schedule.startTime}-${index}`}><strong>{schedule.status}</strong> · {formatSchedule(schedule)}</p>)
+            : <p>No repeating status schedule set.</p>}
+          <p><strong>Wake up</strong> · {formatProfileTime(participant.morningTime)}</p>
+          <p><strong>Bedtime</strong> · {formatProfileTime(participant.bedtime)}</p>
+        </section>
+        <p className="timezone-note">Times shown in {participant.timeZone}.</p>
+      </section>
+    </div>
   );
 }
 
@@ -595,7 +658,7 @@ function MorePage({ profile, email, onSaveAccountSettings, onSaveCharacterSpecie
       <button className="journal-entry-link more-journal-link" type="button" onClick={onOpenJournal}><span className="journal-icon"><BookOpen size={22} /></span><span><strong>Memory Journal</strong><small>Our story, together</small></span><ChevronRight size={19} /></button>
       {onSignOut && <PushNotificationsControl />}
       <div className="more-tile-grid">
-        <button className="more-tile" type="button" disabled={!profile || !onSaveCharacterSpecies} onClick={() => setCustomizeCharacterOpen(true)}><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Customize character</strong><small>Choose cat or corgi</small><ArrowRight size={17} /></button>
+        <button className="more-tile" type="button" disabled={!profile || !onSaveCharacterSpecies} onClick={() => setCustomizeCharacterOpen(true)}><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Customize character</strong><ArrowRight size={17} /></button>
         <button className="more-tile" type="button" disabled={!profile || !onSaveAccountSettings || !onChangeAccountEmail} onClick={() => setSettingsOpen(true)}><span className="more-tile-icon settings-tile-icon"><Settings2 size={25} /></span><strong>Settings</strong><small>Profile, email and reminders</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button"><span className="more-tile-icon about-tile-icon"><Info size={25} /></span><strong>About Little Worlds</strong><small>Our story and details</small><ArrowRight size={17} /></button>
         {onSignOut && <button className="more-tile" type="button" onClick={() => void onSignOut()}><span className="more-tile-icon logout-tile-icon"><LogOut size={25} /></span><strong>Log out</strong><small>Sign out of your account</small><ArrowRight size={17} /></button>}

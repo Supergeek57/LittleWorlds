@@ -70,4 +70,6 @@ Still to implement:
 
 Polls, scheduled Little Moments, a pair-specific shared prompt catalog, profile settings, and the shared activity streak are backed by Supabase. The prompt catalog starts with six Little Worlds prompts and supports additional morning or bedtime prompts shared only within the active world. New entries are eligible for future scheduled prompts. Prompt appearance times are configurable per person (defaults: 6 PM for tomorrow morning, noon for bedtime); response delivery times are configured separately by the recipient. A streak day is based on a completed quest, a poll completed by both people, or a delivered Little Moment; days are grouped in UTC so both people see the same streak.
 
+Home day/night labels use each participant’s local clock: daytime is 6:00 AM through 5:59 PM, not calculated sunrise or sunset. The partner status detail shows their current local time, repeating routine blocks, Wake up, and Bedtime. Each person can configure up to twelve repeating status blocks.
+
 The original logo art is preserved in `assets/logos/`; optimized derivatives are used by the app shell.

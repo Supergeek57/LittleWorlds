@@ -16,7 +16,7 @@ export interface OnboardingProfileInput {
 export interface SaveParticipantStatusInput {
   status: ParticipantStatus;
   statusNote: string;
-  schedule: StatusSchedule | null;
+  schedules: StatusSchedule[];
 }
 
 export interface AccountSettingsInput {
@@ -61,14 +61,15 @@ export async function saveOnboardingProfile(userId: string, input: OnboardingPro
 }
 
 export async function saveParticipantStatus(input: SaveParticipantStatusInput): Promise<void> {
-  const { error } = await getSupabaseClient().rpc('save_own_status', {
+  const { error } = await getSupabaseClient().rpc('save_own_status_and_schedules', {
     p_status: input.status,
     p_status_note: input.statusNote,
-    p_schedule_enabled: input.schedule !== null,
-    p_schedule_status: input.schedule?.status ?? null,
-    p_days_of_week: input.schedule?.days ?? null,
-    p_start_time: input.schedule?.startTime ?? null,
-    p_end_time: input.schedule?.endTime ?? null,
+    p_schedules: input.schedules.map((schedule) => ({
+      status: schedule.status,
+      days: schedule.days,
+      start_time: schedule.startTime,
+      end_time: schedule.endTime,
+    })),
   });
 
   if (error) throw error;

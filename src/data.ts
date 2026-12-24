@@ -12,7 +12,7 @@ export const participants: ParticipantPreview[] = [
     bedtime: '21:00',
     status: 'Available',
     statusNote: 'On the island',
-    schedule: { status: 'At work', days: [1, 2, 3, 4, 5], startTime: '09:00', endTime: '18:00' },
+    schedules: [{ status: 'At work', days: [1, 2, 3, 4, 5], startTime: '09:00', endTime: '18:00' }],
   },
   {
     id: 'juniper',
@@ -25,7 +25,7 @@ export const participants: ParticipantPreview[] = [
     bedtime: '22:30',
     status: 'Available',
     statusNote: 'Reading in the sun',
-    schedule: null,
+    schedules: [],
   },
 ];
 
