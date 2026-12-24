@@ -99,7 +99,7 @@ async function createScheduledPromptNotifications(now: Date) {
   for (const profile of profiles ?? []) {
     const { localDate, minuteOfDay } = getLocalParts(now, profile.time_zone);
     for (const kind of ['morning', 'night'] as const) {
-      const target = kind === 'morning' ? profile.morning_time : '12:00';
+      const target = kind === 'morning' ? '18:00' : '12:00';
       const targetMinute = localTimeToMinutes(target);
       const elapsed = (minuteOfDay - targetMinute + 1440) % 1440;
       if (elapsed > 5) continue;
@@ -108,7 +108,7 @@ async function createScheduledPromptNotifications(now: Date) {
       const profileWorldId = worldByUser.get(profile.id);
       const template = choosePrompt(
         (templates ?? []).filter((item) => item.kind === kind && (item.world_id === null || item.world_id === profileWorldId)),
-        `${profile.id}:${occurrenceDate}:${kind}`,
+        `${profileWorldId}:${occurrenceDate}:${kind}`,
       );
       if (!template) continue;
 
@@ -116,7 +116,7 @@ async function createScheduledPromptNotifications(now: Date) {
         user_id: profile.id,
         world_id: worldByUser.get(profile.id),
         kind: 'moment',
-        title: kind === 'morning' ? 'Your morning prompt is ready' : 'Your bedtime reflection is ready',
+        title: kind === 'morning' ? 'Tomorrow morning’s prompt is ready' : 'Your bedtime reflection is ready',
         body: template.prompt,
         payload: { event: 'scheduled_prompt', prompt_id: template.id, prompt_kind: kind },
         scheduled_at: nowIso,
@@ -135,7 +135,7 @@ async function releaseDueMoments(now: Date) {
 
   const { data: moments, error } = await supabase
     .from('moments')
-    .select('id, world_id, recipient_id, scheduled_delivery_at')
+    .select('id, world_id, recipient_id, kind, scheduled_delivery_at')
     .is('delivered_at', null)
     .not('scheduled_delivery_at', 'is', null)
     .lte('scheduled_delivery_at', now.toISOString())
@@ -149,8 +149,10 @@ async function releaseDueMoments(now: Date) {
       user_id: moment.recipient_id,
       world_id: moment.world_id,
       kind: 'moment',
-      title: 'A Little Moment is waiting',
-      body: 'Your person sent you a bedtime reflection.',
+      title: moment.kind === 'morning' ? 'A morning reply arrived' : 'A Little Moment is waiting',
+      body: moment.kind === 'morning'
+        ? 'Your person replied to today’s morning prompt.'
+        : 'Your person sent you a bedtime reflection.',
       payload: { event: 'moment_delivered', moment_id: moment.id },
       scheduled_at: now.toISOString(),
       dedupe_key: `moment:${moment.id}`,

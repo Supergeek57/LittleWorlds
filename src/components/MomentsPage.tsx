@@ -69,7 +69,9 @@ export function MomentsPage({ profile, world, onOpenJournal }: MomentsPageProps)
   async function handleAnswer(prompt: ScheduledMomentPrompt, response: string) {
     await submitMomentResponse(prompt.notificationId, response);
     setAnswering(null);
-    setMessage(`Saved for ${partner?.display_name ?? 'your person'}’s bedtime.`);
+    setMessage(prompt.kind === 'night'
+      ? `Saved for ${partner?.display_name ?? 'your person'}’s bedtime.`
+      : `Saved for ${partner?.display_name ?? 'your person'}’s morning.`);
     const [nextPrompts, nextMoments] = await Promise.all([
       listAvailableMomentPrompts(profile!.id, profile!.time_zone),
       listMyMoments(profile!.id),
@@ -124,11 +126,11 @@ export function MomentsPage({ profile, world, onOpenJournal }: MomentsPageProps)
       ) : tab === 'today' ? (
         <>
           <section className="moment-prompts-section">
-            <div className="section-label-row"><h2>Today’s prompts</h2><span className="section-count">{prompts.filter((prompt) => !prompt.answered).length} to answer</span></div>
+            <div className="section-label-row"><h2>Your prompts</h2><span className="section-count">{prompts.filter((prompt) => !prompt.answered).length} to answer</span></div>
             {prompts.map((prompt) => (
               <article className={`moment-live-card ${prompt.kind === 'night' ? 'is-night' : ''}`} key={prompt.notificationId}>
                 <span className="moment-live-icon">{prompt.kind === 'night' ? <Moon size={23} /> : <Sun size={23} />}</span>
-                <div className="moment-live-copy"><span className="prompt-kind">{prompt.kind === 'night' ? 'BEDTIME REFLECTION' : 'DAILY PROMPT'}</span><strong>{prompt.prompt}</strong><small>{prompt.answered ? 'Your response is saved for bedtime.' : `Your person’s bedtime is ${partner?.bedtime.slice(0, 5) ?? 'set in Settings'}.`}</small></div>
+                <div className="moment-live-copy"><span className="prompt-kind">{prompt.kind === 'night' ? 'BEDTIME REFLECTION' : 'TOMORROW MORNING'}</span><strong>{prompt.prompt}</strong><small>{prompt.answered ? prompt.kind === 'night' ? `Your response is saved for ${partner?.display_name ?? 'your person'}’s bedtime.` : `Your response is saved for ${partner?.display_name ?? 'your person'}’s morning.` : prompt.kind === 'night' ? `Your person’s bedtime is ${partner?.bedtime.slice(0, 5) ?? 'set in Settings'}.` : `Your person’s morning prompt time is ${partner?.morning_time.slice(0, 5) ?? 'set in Settings'}.`}</small></div>
                 {!prompt.answered && <button className="moment-answer-button" type="button" onClick={() => setAnswering(prompt)}>Answer</button>}
               </article>
             ))}
@@ -160,7 +162,7 @@ export function MomentsPage({ profile, world, onOpenJournal }: MomentsPageProps)
         </section>
       )}
       <button className="journal-entry-link" type="button" onClick={onOpenJournal}><span className="journal-icon"><Heart size={21} /></span><span><strong>Memory Journal</strong><small>See your shared story</small></span><ChevronRight size={19} /></button>
-      {answering && partner && <MomentComposer prompt={answering} recipientName={partner.display_name} recipientBedtime={partner.bedtime.slice(0, 5)} onClose={() => setAnswering(null)} onSubmit={handleAnswer} />}
+      {answering && partner && <MomentComposer prompt={answering} recipientName={partner.display_name} recipientMorningTime={partner.morning_time.slice(0, 5)} recipientBedtime={partner.bedtime.slice(0, 5)} onClose={() => setAnswering(null)} onSubmit={handleAnswer} />}
       {libraryOpen && (
         <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !savingPrompt) setLibraryOpen(false); }}>
           <section className="feature-dialog prompt-library-dialog" role="dialog" aria-modal="true" aria-labelledby="prompt-library-title">

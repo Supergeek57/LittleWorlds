@@ -79,7 +79,7 @@ function getCharacterPositions(scene: HTMLDivElement, background: HTMLImageEleme
   const layout = getBackgroundLayout(scene, background);
   if (!layout) return null;
   const { sceneWidth, sceneHeight, imageWidth, imageHeight, imageLeft, imageTop } = layout;
-  const groundY = imageTop + imageHeight * 0.87;
+  const groundY = imageTop + imageHeight * 0.70;
 
   const placeCharacter = (sourceCenterX: number, widthRatio: number, minWidth: number, maxWidth: number): CharacterPosition => {
     const width = Math.min(maxWidth, Math.max(minWidth, sceneWidth * widthRatio));

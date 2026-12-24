@@ -56,7 +56,7 @@ select vault.create_secret('PASTE_THE_SAME_PUSH_CRON_SECRET_AS_GITHUB', 'push_cr
 
 The first value is your Supabase project URL, not the Vercel URL. The second must exactly match the GitHub Actions `PUSH_CRON_SECRET` secret.
 
-Migration `20261223000700_schedule_push_dispatch.sql` schedules the Supabase cron job to call the Edge Function every minute. This runs inside Supabase rather than a recurring GitHub runner. Morning prompts are generated at each profile’s saved morning time; bedtime reflection prompts become available at noon in each profile’s IANA time zone. Responses remain private until the recipient’s saved bedtime, including daylight-saving transitions. Push delivery still depends on device permission and the browser/OS being able to receive Web Push; the in-app inbox remains the fallback.
+Migration `20261223000700_schedule_push_dispatch.sql` schedules the Supabase cron job to call the Edge Function every minute. This runs inside Supabase rather than a recurring GitHub runner. Morning prompts become available at 6 PM in each profile’s IANA time zone and their responses are released at the recipient’s configured morning time. Bedtime reflections become available at noon and their responses are released at the recipient’s configured bedtime. All scheduled delivery uses IANA time zones and handles daylight-saving transitions. Push delivery still depends on device permission and the browser/OS being able to receive Web Push; the in-app inbox remains the fallback.
 
 ## Implementation status
 
@@ -68,6 +68,6 @@ Still to implement:
 - Archive browsing for worlds and memories after unlinking.
 - End-to-end tests across two accounts and different time zones/devices.
 
-Polls, scheduled Little Moments, a pair-specific shared prompt catalog, profile settings, and the shared activity streak are backed by Supabase. The prompt catalog starts with six Little Worlds prompts and supports additional morning or bedtime prompts shared only within the active world. New entries are eligible for future scheduled prompts. A streak day is based on a completed quest, a poll completed by both people, or a delivered Little Moment; days are grouped in UTC so both people see the same streak. The bedtime reflection prompt becomes available at noon in the sender's time zone, and each response is held until the recipient's saved bedtime.
+Polls, scheduled Little Moments, a pair-specific shared prompt catalog, profile settings, and the shared activity streak are backed by Supabase. The prompt catalog starts with six Little Worlds prompts and supports additional morning or bedtime prompts shared only within the active world. New entries are eligible for future scheduled prompts. Morning prompts arrive at 6 PM in each person’s time zone, and responses are delivered at the recipient’s saved morning time. Bedtime reflections arrive at noon and responses are delivered at the recipient’s saved bedtime. A streak day is based on a completed quest, a poll completed by both people, or a delivered Little Moment; days are grouped in UTC so both people see the same streak.
 
 The original logo art is preserved in `assets/logos/`; optimized derivatives are used by the app shell.
