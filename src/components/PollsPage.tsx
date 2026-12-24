@@ -6,6 +6,7 @@ import { Character } from './Character';
 import { castPollVote, createPoll, listWorldPolls, subscribeToPollChanges, type PollRecord } from '../services/polls';
 import type { PollOutcome } from '../services/polls';
 import type { AccountProfile, WorldSnapshot } from '../types';
+import { formatPetAndPersonName } from '../services/personNames';
 
 interface PollsPageProps {
   profile?: AccountProfile;
@@ -72,6 +73,8 @@ export function PollsPage({ profile, world, pollOutcome }: PollsPageProps) {
   const completedPolls = polls.filter((poll) => poll.status === 'closed');
   const reactionPoll = completedPolls.find((poll) => poll.id === pollOutcome?.pollId);
   const partner = world?.members.find((member) => member.id !== profile?.id);
+  const personLabel = profile ? formatPetAndPersonName(profile.display_name, profile.first_name) : 'Your person';
+  const partnerLabel = partner ? formatPetAndPersonName(partner.display_name, partner.first_name) : 'your person';
 
   return (
     <div className="standard-page polls-page">
@@ -102,7 +105,7 @@ export function PollsPage({ profile, world, pollOutcome }: PollsPageProps) {
                     ))}
                   </div>
                   <div className="poll-live-footer">
-                    <p>{poll.partnerHasVoted ? 'Your person has voted. Your choice will reveal the results.' : hasVoted ? 'Your vote is private until your person votes.' : 'Results stay private until both of you vote.'}</p>
+                    <p>{poll.partnerHasVoted ? `${partnerLabel} has voted. Your choice will reveal the results.` : hasVoted ? `Your vote is private until ${partnerLabel} votes.` : 'Results stay private until both of you vote.'}</p>
                     <button className="poll-submit-button" type="button" disabled={!selectedOption || busyPollId === poll.id} onClick={() => void handleVote(poll)}>{busyPollId === poll.id ? 'Saving…' : hasVoted ? 'Update vote' : 'Vote'}</button>
                   </div>
                 </article>
@@ -115,9 +118,9 @@ export function PollsPage({ profile, world, pollOutcome }: PollsPageProps) {
             <div className="section-label-row"><h2>Past polls</h2><span className="section-count">{completedPolls.length}</span></div>
             {pollOutcome && reactionPoll && profile && partner && (
               <div className={`poll-outcome-reaction is-${pollOutcome.outcome}`} role="status" aria-live="polite">
-                <Character species={profile.character_species} pose={pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'} label={`${profile.display_name}, ${pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'}`} />
+                <Character species={profile.character_species} pose={pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'} label={`${personLabel}, ${pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'}`} />
                 <strong>{pollOutcome.outcome === 'same' ? 'Same pick!' : 'Different picks!'}</strong>
-                <Character species={partner.character_species} pose={pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'} label={`${partner.display_name}, ${pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'}`} />
+                <Character species={partner.character_species} pose={pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'} label={`${partnerLabel}, ${pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'}`} />
               </div>
             )}
             {completedPolls.map((poll) => {
@@ -140,9 +143,9 @@ export function PollsPage({ profile, world, pollOutcome }: PollsPageProps) {
                                 const voter = world.members.find((member) => member.id === vote.voter_id);
                                 if (!voter) return null;
                                 return (
-                                  <span className="poll-voter" key={vote.voter_id} aria-label={`${voter.display_name} voted for ${option.label}`}>
+                                  <span className="poll-voter" key={vote.voter_id} aria-label={`${formatPetAndPersonName(voter.display_name, voter.first_name)} voted for ${option.label}`}>
                                     <Character species={voter.character_species} pose={voter.character_species === 'cat' ? 'threeQuarter' : 'front'} label="" />
-                                    <small>{voter.display_name}</small>
+                                    <small>{formatPetAndPersonName(voter.display_name, voter.first_name)}</small>
                                   </span>
                                 );
                               })}

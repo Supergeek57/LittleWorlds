@@ -18,7 +18,8 @@ function getErrorMessage(error: unknown) {
 }
 
 export function AccountSettingsDialog({ profile, email, onClose, onSaveProfile, onChangeEmail }: AccountSettingsDialogProps) {
-  const [displayName, setDisplayName] = useState(profile.display_name);
+  const [firstName, setFirstName] = useState(profile.first_name);
+  const [petName, setPetName] = useState(profile.display_name);
   const [timeZone, setTimeZone] = useState(profile.time_zone);
   const [morningPromptTime, setMorningPromptTime] = useState(profile.morning_prompt_time.slice(0, 5));
   const [bedtimePromptTime, setBedtimePromptTime] = useState(profile.bedtime_prompt_time.slice(0, 5));
@@ -42,7 +43,7 @@ export function AccountSettingsDialog({ profile, email, onClose, onSaveProfile, 
     setProfileError('');
     setProfileMessage('');
     try {
-      await onSaveProfile({ displayName, timeZone, morningPromptTime, bedtimePromptTime, morningTime, bedtime });
+      await onSaveProfile({ firstName, petName, timeZone, morningPromptTime, bedtimePromptTime, morningTime, bedtime });
       setProfileMessage('Your profile and prompt times are saved.');
     } catch (error) {
       setProfileError(getErrorMessage(error));
@@ -75,9 +76,12 @@ export function AccountSettingsDialog({ profile, email, onClose, onSaveProfile, 
         </header>
 
         <form className="auth-form settings-form" onSubmit={(event) => void handleProfileSave(event)}>
-          <h3>Profile and prompts</h3>
-          <label htmlFor="settings-display-name">Display name</label>
-          <input id="settings-display-name" required maxLength={60} value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
+          <h3>Names and prompts</h3>
+          <label htmlFor="settings-first-name">Your first name</label>
+          <input id="settings-first-name" maxLength={60} value={firstName} onChange={(event) => setFirstName(event.target.value)} />
+
+          <label htmlFor="settings-pet-name">Your pet’s name</label>
+          <input id="settings-pet-name" required maxLength={60} value={petName} onChange={(event) => setPetName(event.target.value)} />
 
           <label htmlFor="settings-time-zone">Time zone</label>
           <TimeZoneSelect id="settings-time-zone" value={timeZone} onChange={setTimeZone} />

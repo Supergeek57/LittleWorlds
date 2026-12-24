@@ -323,7 +323,8 @@ function ProfileSetupScreen({
   onSave: (input: OnboardingProfileInput) => Promise<void>;
   onSignOut: () => Promise<void>;
 }) {
-  const [displayName, setDisplayName] = useState(profile?.display_name || email.split('@')[0] || '');
+  const [firstName, setFirstName] = useState(profile?.first_name ?? '');
+  const [petName, setPetName] = useState(profile?.display_name ?? '');
   const [species, setSpecies] = useState<CharacterSpecies>(profile?.character_species ?? 'cat');
   const [timeZone, setTimeZone] = useState(profile?.time_zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC');
   const [morningPromptTime, setMorningPromptTime] = useState(profile?.morning_prompt_time?.slice(0, 5) ?? '18:00');
@@ -346,7 +347,7 @@ function ProfileSetupScreen({
 
     setBusy(true);
     try {
-      await onSave({ displayName, species, timeZone, morningPromptTime, bedtimePromptTime, morningTime, bedtime });
+      await onSave({ firstName, petName, species, timeZone, morningPromptTime, bedtimePromptTime, morningTime, bedtime });
     } catch (saveError) {
       setError(errorMessage(saveError));
     } finally {
@@ -362,9 +363,11 @@ function ProfileSetupScreen({
         <h1>A few little details</h1>
         <p className="auth-description">These settings belong to you and help us time your moments.</p>
         <form className="auth-form" onSubmit={handleSubmit}>
-          <label htmlFor="profile-name">What should we call you?</label>
-          <input id="profile-name" required maxLength={60} value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
+          <label htmlFor="profile-first-name">Your first name</label>
+          <input id="profile-first-name" required maxLength={60} value={firstName} onChange={(event) => setFirstName(event.target.value)} placeholder="Alex" />
 
+          <label htmlFor="profile-pet-name">Your pet’s name</label>
+          <input id="profile-pet-name" required maxLength={60} value={petName} onChange={(event) => setPetName(event.target.value)} placeholder="Miso" />
           <span className="auth-field-label">Choose your character</span>
           <div className="species-picker" role="group" aria-label="Choose your character">
             {(['cat', 'corgi'] as const).map((choice) => (

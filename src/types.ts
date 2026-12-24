@@ -46,6 +46,7 @@ export interface ParticipantPreview {
 export interface AccountProfile {
   id: string;
   display_name: string;
+  first_name: string;
   character_species: CharacterSpecies;
   time_zone: string;
   morning_prompt_time: string;
@@ -60,6 +61,7 @@ export interface AccountProfile {
 export interface WorldMemberProfile {
   id: string;
   display_name: string;
+  first_name: string;
   character_species: CharacterSpecies;
   time_zone: string;
   morning_time: string;

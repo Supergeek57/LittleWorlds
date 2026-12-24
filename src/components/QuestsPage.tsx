@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, Check, ChevronRight, Clock3, Inbox, Plus, Send, Sprout, Star } from 'lucide-react';
 import { QuestComposer, type QuestDraft } from './QuestComposer';
 import { completeQuest, createQuest, listQuestNotifications, listWorldQuests, subscribeToQuestChanges, type QuestCategory, type QuestNotification, type QuestRecord } from '../services/quests';
+import { formatPetAndPersonName } from '../services/personNames';
 import type { AccountProfile, WorldSnapshot } from '../types';
 
 const previewQuests: QuestRecord[] = [
@@ -14,6 +15,7 @@ const previewQuests: QuestRecord[] = [
 interface QuestsPageProps {
   profile?: AccountProfile;
   world?: WorldSnapshot;
+  now: Date;
   notificationRevision: number;
   onQuestCompleted: () => void;
 }
@@ -27,7 +29,18 @@ function formatCategory(category: QuestCategory) {
   return category[0].toUpperCase() + category.slice(1);
 }
 
-export function QuestsPage({ profile, world, notificationRevision, onQuestCompleted }: QuestsPageProps) {
+function localDateKey(date: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+export function QuestsPage({ profile, world, now, notificationRevision, onQuestCompleted }: QuestsPageProps) {
   const [tab, setTab] = useState<'sent' | 'received'>('received');
   const [liveQuests, setLiveQuests] = useState<QuestRecord[]>([]);
   const [previewQuestList, setPreviewQuestList] = useState(previewQuests);
@@ -90,7 +103,10 @@ export function QuestsPage({ profile, world, notificationRevision, onQuestComple
     ? quest.sender_id === currentUserId
     : quest.recipient_id === currentUserId);
   const openQuests = filteredQuests.filter((quest) => !quest.completed_at);
-  const completedQuests = filteredQuests.filter((quest) => Boolean(quest.completed_at));
+  const todayKey = localDateKey(now, profile?.time_zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const completedQuests = filteredQuests.filter((quest) => (
+    quest.completed_at && localDateKey(new Date(quest.completed_at), profile?.time_zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone) === todayKey
+  ));
 
   async function handleCreateQuest(draft: QuestDraft) {
     if (profile && world && partner) {
@@ -147,10 +163,11 @@ export function QuestsPage({ profile, world, notificationRevision, onQuestComple
 
   function renderQuestCard(quest: QuestRecord, completed: boolean) {
     const isSender = quest.sender_id === currentUserId;
-    const otherName = isSender ? partner?.display_name ?? 'your person' : 'you';
+    const partnerName = partner ? formatPetAndPersonName(partner.display_name, partner.first_name) : 'your person';
+    const otherName = isSender ? partnerName : 'you';
     const categoryIcon = quest.category === 'daily' ? <Sprout size={24} /> : quest.category === 'weekly' ? <Camera size={24} /> : <Star size={24} />;
     const dueLabel = formatDueDate(quest.due_at);
-    const completedBy = quest.completed_by === currentUserId ? 'You completed this' : `${partner?.display_name ?? 'Your person'} completed this`;
+    const completedBy = quest.completed_by === currentUserId ? 'You completed this' : `${partnerName} completed this`;
 
     return (
       <article className={`quest-card ${completed ? 'is-completed' : ''}`} key={quest.id}>
@@ -161,7 +178,7 @@ export function QuestsPage({ profile, world, notificationRevision, onQuestComple
           <span className="quest-meta-line">{completed ? completedBy : `${formatCategory(quest.category)}${dueLabel ? ` · Due ${dueLabel}` : ''}`}</span>
         </div>
         <div className="quest-actions">
-          <span className={`quest-direction-label ${isSender ? 'sent' : 'received'}`}>{isSender ? `To ${otherName}` : `From ${partner?.display_name ?? 'your person'}`}</span>
+          <span className={`quest-direction-label ${isSender ? 'sent' : 'received'}`}>{isSender ? `To ${otherName}` : `From ${partnerName}`}</span>
           {!completed && !isSender && (
             <button className="quest-complete" type="button" disabled={busyQuestId === quest.id} onClick={() => void handleCompleteQuest(quest.id)} aria-label={`Complete ${quest.title}`}>
               <Check size={16} />
@@ -202,15 +219,15 @@ export function QuestsPage({ profile, world, notificationRevision, onQuestComple
       </section>
 
       <section className="list-section completed-section">
-        <div className="section-label-row"><h2>Done</h2><span className="section-count">{completedQuests.length} completed</span></div>
+        <div className="section-label-row"><h2>Completed today</h2><span className="section-count">{completedQuests.length}</span></div>
         {completedQuests.map((quest) => renderQuestCard(quest, true))}
-        {completedQuests.length === 0 && <p className="list-empty">Completed quests will be saved here.</p>}
+        {completedQuests.length === 0 && <p className="list-empty">No quests completed today. Older completions are saved in the Memory Journal.</p>}
       </section>
 
       <button className="add-quest-button" type="button" onClick={() => setComposerOpen(true)}><Plus size={19} /> Send a quest</button>
       {composerOpen && (
         <QuestComposer
-          recipientName={partner?.display_name ?? 'your person'}
+          recipientName={partner ? formatPetAndPersonName(partner.display_name, partner.first_name) : 'your person'}
           onClose={() => setComposerOpen(false)}
           onCreate={handleCreateQuest}
         />

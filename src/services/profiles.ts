@@ -1,10 +1,11 @@
 import { getSupabaseClient } from '../lib/supabase';
 import type { AccountProfile, CharacterSpecies, ParticipantStatus, StatusSchedule } from '../types';
 
-const profileFields = 'id, display_name, character_species, time_zone, morning_prompt_time, bedtime_prompt_time, morning_time, bedtime, status, status_note, onboarding_completed_at';
+const profileFields = 'id, display_name, first_name, character_species, time_zone, morning_prompt_time, bedtime_prompt_time, morning_time, bedtime, status, status_note, onboarding_completed_at';
 
 export interface OnboardingProfileInput {
-  displayName: string;
+  firstName: string;
+  petName: string;
   species: CharacterSpecies;
   timeZone: string;
   morningPromptTime: string;
@@ -20,7 +21,8 @@ export interface SaveParticipantStatusInput {
 }
 
 export interface AccountSettingsInput {
-  displayName: string;
+  firstName: string;
+  petName: string;
   timeZone: string;
   morningPromptTime: string;
   bedtimePromptTime: string;
@@ -40,11 +42,17 @@ export async function getProfile(userId: string): Promise<AccountProfile | null>
 }
 
 export async function saveOnboardingProfile(userId: string, input: OnboardingProfileInput): Promise<AccountProfile> {
+  const firstName = input.firstName.trim();
+  const petName = input.petName.trim();
+  if (!firstName || firstName.length > 60) throw new Error('First name must be between 1 and 60 characters.');
+  if (!petName || petName.length > 60) throw new Error('Pet name must be between 1 and 60 characters.');
+
   const { data, error } = await getSupabaseClient()
     .from('profiles')
     .upsert({
       id: userId,
-      display_name: input.displayName.trim(),
+      display_name: petName,
+      first_name: firstName,
       character_species: input.species,
       time_zone: input.timeZone,
       morning_prompt_time: input.morningPromptTime,
@@ -76,8 +84,10 @@ export async function saveParticipantStatus(input: SaveParticipantStatusInput): 
 }
 
 export async function saveAccountSettings(userId: string, input: AccountSettingsInput): Promise<AccountProfile> {
-  const displayName = input.displayName.trim();
-  if (!displayName || displayName.length > 60) throw new Error('Display name must be between 1 and 60 characters.');
+  const firstName = input.firstName.trim();
+  const petName = input.petName.trim();
+  if (!petName || petName.length > 60) throw new Error('Pet name must be between 1 and 60 characters.');
+  if (firstName.length > 60) throw new Error('First name must be 60 characters or fewer.');
 
   try {
     new Intl.DateTimeFormat('en-US', { timeZone: input.timeZone }).format(new Date());
@@ -88,7 +98,8 @@ export async function saveAccountSettings(userId: string, input: AccountSettings
   const { data, error } = await getSupabaseClient()
     .from('profiles')
     .update({
-      display_name: displayName,
+      display_name: petName,
+      first_name: firstName,
       time_zone: input.timeZone,
       morning_prompt_time: input.morningPromptTime,
       bedtime_prompt_time: input.bedtimePromptTime,

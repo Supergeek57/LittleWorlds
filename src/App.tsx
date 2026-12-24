@@ -47,6 +47,7 @@ import { listMyMoments, subscribeToMomentChanges } from './services/moments';
 import { listUnreadNotifications, markQuestNotificationRead, subscribeToNotifications, type QuestNotification } from './services/quests';
 import { getPollOutcome, type PollOutcome } from './services/polls';
 import { getWorldStreak, subscribeToWorldStreak, type WorldStreak } from './services/streak';
+import { formatPetAndPersonName } from './services/personNames';
 import type { AccountProfile, CharacterSpecies, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
 
 const navigation: { id: PageId; label: string; icon: typeof House }[] = [
@@ -97,6 +98,7 @@ function makePreviewParticipants(profile: AccountProfile, world: WorldSnapshot):
   const ownProfile: WorldMemberProfile = {
     id: profile.id,
     display_name: profile.display_name,
+    first_name: profile.first_name,
     character_species: profile.character_species,
     time_zone: profile.time_zone,
     morning_time: profile.morning_time,
@@ -109,7 +111,7 @@ function makePreviewParticipants(profile: AccountProfile, world: WorldSnapshot):
 
   return [
     toParticipant(ownProfile, 'You'),
-    ...(partner ? [toParticipant(partner, 'Your person')] : []),
+    ...(partner ? [toParticipant(partner, partner.first_name || 'Your person')] : []),
   ];
 }
 
@@ -279,7 +281,6 @@ function PreviewApp({
         <a className="wordmark" href="#home" onClick={(event) => { event.preventDefault(); setPage('home'); }}>
           <img className="wordmark-lockup" src={logoLockup} alt="Little Worlds home" />
         </a>
-        <span className="sidebar-caption">YOUR SHARED PLACE</span>
         <Navigation page={page} onNavigate={setPage} />
         <div className="sidebar-footer">
           <img className="sidebar-mantra" src={betterTogetherArt} alt="Better together" />
@@ -294,7 +295,7 @@ function PreviewApp({
           </a>
           <span className="preview-label"><span />{previewLabel}</span>
           <button className="profile-button" type="button" aria-label="Open profile settings" onClick={() => setPage('more')}>
-            <span>{profile?.display_name.slice(0, 1).toUpperCase() ?? 'M'}</span>
+            <span>{(profile?.first_name || profile?.display_name || 'M').slice(0, 1).toUpperCase()}</span>
             <span className="profile-online" />
           </button>
         </header>
@@ -303,6 +304,7 @@ function PreviewApp({
           {page === 'home' && (
             <HomePage
               participants={participants}
+              welcomeName={profile?.first_name?.trim() || participants.find((participant) => participant.relationship === 'You')?.displayName || 'friend'}
               worldId={world?.id}
               now={now}
               ambience={ambience}
@@ -314,7 +316,7 @@ function PreviewApp({
               onOpenMoments={() => setPage('moments')}
             />
           )}
-          {page === 'quests' && <QuestsPage profile={profile} world={world} notificationRevision={questNotificationRevision} onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
+          {page === 'quests' && <QuestsPage profile={profile} world={world} now={now} notificationRevision={questNotificationRevision} onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
           {page === 'polls' && <LivePollsPage profile={profile} world={world} pollOutcome={pollReactionActive ? pollOutcome : null} />}
           {page === 'moments' && <LiveMomentsPage profile={profile} world={world} onOpenJournal={() => setPage('journal')} />}
           {page === 'more' && <MorePage profile={profile} email={email ?? ''} onSaveAccountSettings={onSaveAccountSettings} onSaveCharacterSpecies={onSaveCharacterSpecies} onChangeAccountEmail={onChangeAccountEmail} onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
@@ -384,6 +386,7 @@ function Navigation({ page, onNavigate }: NavigationProps) {
 
 interface HomePageProps {
   participants: ParticipantPreview[];
+  welcomeName: string;
   worldId?: string;
   now: Date;
   ambience: IslandAmbience;
@@ -395,7 +398,7 @@ interface HomePageProps {
   onOpenMoments: () => void;
 }
 
-function HomePage({ participants, worldId, now, ambience, celebrationActive, pollReaction, unreadMomentCount, onEditStatus, onViewPartner, onOpenMoments }: HomePageProps) {
+function HomePage({ participants, welcomeName, worldId, now, ambience, celebrationActive, pollReaction, unreadMomentCount, onEditStatus, onViewPartner, onOpenMoments }: HomePageProps) {
   const [worldStreak, setWorldStreak] = useState<WorldStreak | null>(null);
   const [streakLoading, setStreakLoading] = useState(Boolean(worldId));
   const [streakUnavailable, setStreakUnavailable] = useState(false);
@@ -450,7 +453,7 @@ function HomePage({ participants, worldId, now, ambience, celebrationActive, pol
     <div className="home-page">
       <section className="home-heading">
         <div className="welcome-copy">
-          <h1>Welcome home, {participants.find(({ relationship }) => relationship === 'You')?.displayName ?? 'friend'}!</h1>
+          <h1>Welcome home, {welcomeName}!</h1>
           <p className="home-subtitle">No matter where you are, your person is always here.</p>
         </div>
       </section>
@@ -592,21 +595,22 @@ function formatProfileTime(value: string) {
 
 function PartnerStatusDialog({ participant, now, onClose }: { participant: ParticipantPreview; now: Date; onClose: () => void }) {
   const currentStatus = getParticipantStatus(participant, now);
+  const partnerName = formatPetAndPersonName(participant.displayName, participant.relationship);
 
   return (
     <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="status-dialog partner-status-dialog" role="dialog" aria-modal="true" aria-labelledby="partner-status-title">
         <header className="dialog-heading">
-          <div><p className="eyebrow">A LITTLE LOOK AT THEIR DAY</p><h2 id="partner-status-title">{participant.displayName}</h2></div>
+          <div><h2 id="partner-status-title">{partnerName}</h2></div>
           <button className="dialog-close" type="button" aria-label="Close partner details" onClick={onClose}><X size={19} /></button>
         </header>
-        <div className="partner-current-time"><Clock3 size={17} /><span><strong>{formatLocalClock(participant.timeZone, now)}</strong><small>local time</small></span></div>
+          <div className="partner-current-time"><Clock3 size={17} /><span><strong>{formatLocalClock(participant.timeZone, now)}</strong><small>local time</small></span></div>
         <section className="partner-routine-section">
           <h3>Current status</h3>
           <p>{currentStatus}{participant.statusNote ? ` · ${participant.statusNote}` : ''}</p>
         </section>
         <section className="partner-routine-section">
-          <h3>{participant.displayName}’s day</h3>
+          <h3>{partnerName}’s day</h3>
           {participant.schedules.length > 0
             ? participant.schedules.map((schedule, index) => <p key={`${schedule.startTime}-${index}`}><strong>{schedule.status}</strong> · {formatSchedule(schedule)}</p>)
             : <p>No repeating status schedule set.</p>}

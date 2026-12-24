@@ -25,7 +25,7 @@ export async function getWorldSnapshot(userId: string): Promise<WorldSnapshot | 
   const memberIds = (membersResult.data ?? []).map(({ user_id }) => user_id);
   const [profilesResult, schedulesResult] = await Promise.all([
     client.from('profiles')
-      .select('id, display_name, character_species, time_zone, morning_time, bedtime, status, status_note')
+      .select('id, display_name, first_name, character_species, time_zone, morning_time, bedtime, status, status_note')
       .in('id', memberIds),
     client.from('status_schedules')
       .select('user_id, status, days_of_week, start_time, end_time, position')
