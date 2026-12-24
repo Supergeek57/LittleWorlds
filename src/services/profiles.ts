@@ -1,12 +1,14 @@
 import { getSupabaseClient } from '../lib/supabase';
 import type { AccountProfile, CharacterSpecies, ParticipantStatus, StatusSchedule } from '../types';
 
-const profileFields = 'id, display_name, character_species, time_zone, morning_time, bedtime, status, status_note, onboarding_completed_at';
+const profileFields = 'id, display_name, character_species, time_zone, morning_prompt_time, bedtime_prompt_time, morning_time, bedtime, status, status_note, onboarding_completed_at';
 
 export interface OnboardingProfileInput {
   displayName: string;
   species: CharacterSpecies;
   timeZone: string;
+  morningPromptTime: string;
+  bedtimePromptTime: string;
   morningTime: string;
   bedtime: string;
 }
@@ -20,6 +22,8 @@ export interface SaveParticipantStatusInput {
 export interface AccountSettingsInput {
   displayName: string;
   timeZone: string;
+  morningPromptTime: string;
+  bedtimePromptTime: string;
   morningTime: string;
   bedtime: string;
 }
@@ -43,6 +47,8 @@ export async function saveOnboardingProfile(userId: string, input: OnboardingPro
       display_name: input.displayName.trim(),
       character_species: input.species,
       time_zone: input.timeZone,
+      morning_prompt_time: input.morningPromptTime,
+      bedtime_prompt_time: input.bedtimePromptTime,
       morning_time: input.morningTime,
       bedtime: input.bedtime,
       onboarding_completed_at: new Date().toISOString(),
@@ -83,6 +89,8 @@ export async function saveAccountSettings(userId: string, input: AccountSettings
     .update({
       display_name: displayName,
       time_zone: input.timeZone,
+      morning_prompt_time: input.morningPromptTime,
+      bedtime_prompt_time: input.bedtimePromptTime,
       morning_time: input.morningTime,
       bedtime: input.bedtime,
     })

@@ -625,6 +625,7 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .settings-dialog { width: min(100%, 600px); }
 .settings-form { padding-bottom: 16px; border-bottom: 1px solid #eee7f2; }
 .settings-form h3, .settings-email-form h3 { margin: 0 0 3px; }
+.settings-time-group-label { margin: 4px 0 -3px; color: #665175; font-size: 11px; font-weight: 900; }
 .settings-email-form { padding-top: 15px; }
 .settings-success { margin: 2px 0; color: #4a8051; font-size: 11px; font-weight: 800; line-height: 1.4; }
 .settings-dialog .auth-form > button { width: fit-content; }

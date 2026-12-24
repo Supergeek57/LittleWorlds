@@ -47,6 +47,8 @@ export interface AccountProfile {
   display_name: string;
   character_species: CharacterSpecies;
   time_zone: string;
+  morning_prompt_time: string;
+  bedtime_prompt_time: string;
   morning_time: string;
   bedtime: string;
   status: ParticipantStatus;

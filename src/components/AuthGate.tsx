@@ -325,6 +325,8 @@ function ProfileSetupScreen({
   const [displayName, setDisplayName] = useState(profile?.display_name || email.split('@')[0] || '');
   const [species, setSpecies] = useState<CharacterSpecies>(profile?.character_species ?? 'cat');
   const [timeZone, setTimeZone] = useState(profile?.time_zone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'UTC');
+  const [morningPromptTime, setMorningPromptTime] = useState(profile?.morning_prompt_time?.slice(0, 5) ?? '18:00');
+  const [bedtimePromptTime, setBedtimePromptTime] = useState(profile?.bedtime_prompt_time?.slice(0, 5) ?? '12:00');
   const [morningTime, setMorningTime] = useState(profile?.morning_time?.slice(0, 5) ?? '08:00');
   const [bedtime, setBedtime] = useState(profile?.bedtime?.slice(0, 5) ?? '21:00');
   const [busy, setBusy] = useState(false);
@@ -343,7 +345,7 @@ function ProfileSetupScreen({
 
     setBusy(true);
     try {
-      await onSave({ displayName, species, timeZone, morningTime, bedtime });
+      await onSave({ displayName, species, timeZone, morningPromptTime, bedtimePromptTime, morningTime, bedtime });
     } catch (saveError) {
       setError(errorMessage(saveError));
     } finally {
@@ -375,9 +377,17 @@ function ProfileSetupScreen({
           <TimeZoneSelect id="profile-time-zone" value={timeZone} onChange={setTimeZone} />
           <p className="auth-field-hint">Reminder times follow this zone, including daylight saving changes.</p>
 
+          <p className="auth-field-label">When your prompts appear</p>
           <div className="auth-time-grid">
-            <label htmlFor="morning-time">Morning prompt<input id="morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} /></label>
-            <label htmlFor="bedtime-time">Bedtime<input id="bedtime-time" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} /></label>
+            <label htmlFor="morning-prompt-time">Tomorrow morning prompt<input id="morning-prompt-time" type="time" required value={morningPromptTime} onChange={(event) => setMorningPromptTime(event.target.value)} /></label>
+            <label htmlFor="bedtime-prompt-time">Bedtime reflection<input id="bedtime-prompt-time" type="time" required value={bedtimePromptTime} onChange={(event) => setBedtimePromptTime(event.target.value)} /></label>
+          </div>
+          <p className="auth-field-hint">Defaults are 6:00 PM and noon. Times use your time zone.</p>
+
+          <p className="auth-field-label">When your person receives your response</p>
+          <div className="auth-time-grid">
+            <label htmlFor="morning-time">At their morning time<input id="morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} /></label>
+            <label htmlFor="bedtime-time">At their bedtime<input id="bedtime-time" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} /></label>
           </div>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="auth-primary-button" type="submit" disabled={busy}>

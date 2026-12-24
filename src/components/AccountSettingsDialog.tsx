@@ -19,6 +19,8 @@ function getErrorMessage(error: unknown) {
 export function AccountSettingsDialog({ profile, email, onClose, onSaveProfile, onChangeEmail }: AccountSettingsDialogProps) {
   const [displayName, setDisplayName] = useState(profile.display_name);
   const [timeZone, setTimeZone] = useState(profile.time_zone);
+  const [morningPromptTime, setMorningPromptTime] = useState(profile.morning_prompt_time.slice(0, 5));
+  const [bedtimePromptTime, setBedtimePromptTime] = useState(profile.bedtime_prompt_time.slice(0, 5));
   const [morningTime, setMorningTime] = useState(profile.morning_time.slice(0, 5));
   const [bedtime, setBedtime] = useState(profile.bedtime.slice(0, 5));
   const [nextEmail, setNextEmail] = useState(email);
@@ -39,8 +41,8 @@ export function AccountSettingsDialog({ profile, email, onClose, onSaveProfile, 
     setProfileError('');
     setProfileMessage('');
     try {
-      await onSaveProfile({ displayName, timeZone, morningTime, bedtime });
-      setProfileMessage('Your profile and reminder times are saved.');
+      await onSaveProfile({ displayName, timeZone, morningPromptTime, bedtimePromptTime, morningTime, bedtime });
+      setProfileMessage('Your profile and prompt times are saved.');
     } catch (error) {
       setProfileError(getErrorMessage(error));
     } finally {
@@ -72,7 +74,7 @@ export function AccountSettingsDialog({ profile, email, onClose, onSaveProfile, 
         </header>
 
         <form className="auth-form settings-form" onSubmit={(event) => void handleProfileSave(event)}>
-          <h3>Profile and reminders</h3>
+          <h3>Profile and prompts</h3>
           <label htmlFor="settings-display-name">Display name</label>
           <input id="settings-display-name" required maxLength={60} value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
 
@@ -80,9 +82,17 @@ export function AccountSettingsDialog({ profile, email, onClose, onSaveProfile, 
           <TimeZoneSelect id="settings-time-zone" value={timeZone} onChange={setTimeZone} />
           <p className="auth-field-hint">Reminder times use this time zone and adjust for daylight saving time.</p>
 
+          <p className="settings-time-group-label">When your prompts appear</p>
           <div className="auth-time-grid">
-            <label htmlFor="settings-morning-time">Morning prompt<input id="settings-morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} /></label>
-            <label htmlFor="settings-bedtime">Bedtime<input id="settings-bedtime" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} /></label>
+            <label htmlFor="settings-morning-prompt-time">Tomorrow morning prompt<input id="settings-morning-prompt-time" type="time" required value={morningPromptTime} onChange={(event) => setMorningPromptTime(event.target.value)} /></label>
+            <label htmlFor="settings-bedtime-prompt-time">Bedtime reflection<input id="settings-bedtime-prompt-time" type="time" required value={bedtimePromptTime} onChange={(event) => setBedtimePromptTime(event.target.value)} /></label>
+          </div>
+          <p className="auth-field-hint">Times use your timezone. The morning prompt defaults to 6:00 PM; bedtime reflections default to noon.</p>
+
+          <p className="settings-time-group-label">When your person receives your responses</p>
+          <div className="auth-time-grid">
+            <label htmlFor="settings-morning-time">At their morning time<input id="settings-morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} /></label>
+            <label htmlFor="settings-bedtime">At their bedtime<input id="settings-bedtime" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} /></label>
           </div>
           {profileError && <p className="auth-error" role="alert">{profileError}</p>}
           {profileMessage && <p className="settings-success" role="status">{profileMessage}</p>}

@@ -88,7 +88,7 @@ async function createScheduledPromptNotifications(now: Date) {
   if (userIds.length === 0) return 0;
 
   const [{ data: profiles, error: profilesError }, { data: templates, error: templatesError }] = await Promise.all([
-    supabase.from('profiles').select('id, time_zone, morning_time, bedtime').in('id', userIds),
+    supabase.from('profiles').select('id, time_zone, morning_prompt_time, bedtime_prompt_time').in('id', userIds),
     supabase.from('prompt_templates').select('id, world_id, kind, prompt').eq('active', true),
   ]);
   if (profilesError) throw profilesError;
@@ -99,7 +99,7 @@ async function createScheduledPromptNotifications(now: Date) {
   for (const profile of profiles ?? []) {
     const { localDate, minuteOfDay } = getLocalParts(now, profile.time_zone);
     for (const kind of ['morning', 'night'] as const) {
-      const target = kind === 'morning' ? '18:00' : '12:00';
+      const target = kind === 'morning' ? profile.morning_prompt_time : profile.bedtime_prompt_time;
       const targetMinute = localTimeToMinutes(target);
       const elapsed = (minuteOfDay - targetMinute + 1440) % 1440;
       if (elapsed > 5) continue;
