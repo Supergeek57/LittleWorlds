@@ -6,6 +6,7 @@ import { getCurrentSession, requestAccountEmailChange, requestEmailCode, signOut
 import { getProfile, saveAccountSettings, saveCharacterSpecies, saveOnboardingProfile, type AccountSettingsInput, type OnboardingProfileInput } from '../services/profiles';
 import { acceptWorldInvite, createWorld, createWorldInvite, getWorldSnapshot, unlinkCurrentWorld } from '../services/worlds';
 import { TimeZoneSelect } from './TimeZoneSelect';
+import { TimeFieldInfo } from './TimeFieldInfo';
 import type { AccountProfile, CharacterSpecies, WorldSnapshot } from '../types';
 
 export interface AuthenticatedContext {
@@ -384,10 +385,15 @@ function ProfileSetupScreen({
           </div>
           <p className="auth-field-hint">Defaults are 6:00 PM and noon. Times use your time zone.</p>
 
-          <p className="auth-field-label">When you receive responses</p>
           <div className="auth-time-grid">
-            <label htmlFor="morning-time">Morning response arrives<input id="morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} /></label>
-            <label htmlFor="bedtime-time">Bedtime response arrives<input id="bedtime-time" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} /></label>
+            <div className="time-setting-field">
+              <span className="time-setting-heading"><label htmlFor="morning-time">Wake up</label><TimeFieldInfo id="signup-wake-up" label="wake up">This is when you usually get out of bed. Your companion will wake up and your morning prompt from your partner will be delivered then.</TimeFieldInfo></span>
+              <input id="morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} />
+            </div>
+            <div className="time-setting-field">
+              <span className="time-setting-heading"><label htmlFor="bedtime-time">Bedtime</label><TimeFieldInfo id="signup-bedtime" label="bedtime">This is when you usually put down your phone for the night. Your companion will go to sleep and your bedtime prompt from your partner will be delivered then.</TimeFieldInfo></span>
+              <input id="bedtime-time" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} />
+            </div>
           </div>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="auth-primary-button" type="submit" disabled={busy}>

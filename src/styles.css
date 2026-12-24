@@ -408,8 +408,9 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .weekday-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .weekday-choice { width: 100%; aspect-ratio: 1; min-width: 34px; display: grid; place-items: center; border: 1px solid #e7deeb; border-radius: 50%; color: #725d84; background: #fff; font-size: 12px; font-weight: 850; }
 .weekday-choice.is-selected { border-color: #7643aa; color: #fff; background: #7643aa; }
-.time-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 10px; }
+.time-fields { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 10px; }
 .time-fields label { min-width: 0; display: grid; gap: 7px; }
+.time-fields input[type='time'] { width: 100%; min-width: 0; max-width: 100%; }
 .time-separator { padding-bottom: 12px; color: #857492; font-size: 12px; }
 .timezone-note, .schedule-preview { margin: 3px 0 0; color: #766687; font-size: 10px; line-height: 1.45; }
 .schedule-error { margin: 0; color: #a23353; font-size: 11px; font-weight: 750; }
@@ -529,9 +530,16 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .species-choice { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #e9dff0; border-radius: 13px; color: #705b80; background: #fff; font-size: 13px; }
 .species-choice > span { color: #8b62b1; font-size: 17px; }
 .species-choice.is-selected { border-color: #8751b8; color: #542982; background: #f2e8fa; box-shadow: inset 0 0 0 1px #8751b8; }
-.auth-time-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.auth-time-grid label { display: grid; gap: 6px; color: #544065; font-size: 11px; font-weight: 800; }
-.auth-time-grid input { min-width: 0; }
+.auth-time-grid { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.auth-time-grid label { min-width: 0; display: grid; gap: 6px; color: #544065; font-size: 11px; font-weight: 800; }
+.auth-time-grid input[type='time'] { width: 100%; min-width: 0; max-width: 100%; }
+.time-setting-field { min-width: 0; display: grid; gap: 6px; }
+.time-setting-heading { min-width: 0; min-height: 20px; display: flex; align-items: center; gap: 5px; }
+.time-setting-heading label { margin: 0; color: #544065; font-size: 11px; font-weight: 850; }
+.time-field-info { position: relative; z-index: 3; display: inline-flex; flex: 0 0 auto; }
+.time-field-info-button { width: 21px; height: 21px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; color: #708578; background: #edf2eb; }
+.time-field-tooltip { position: absolute; z-index: 70; top: calc(100% + 7px); left: 0; width: min(280px, calc(100vw - 64px)); padding: 10px 12px; border: 1px solid #dfe8de; border-radius: 10px; color: #435b49; background: #fff; box-shadow: 0 8px 24px rgb(46 64 49 / 17%); font-size: 11px; font-weight: 600; line-height: 1.45; }
+.time-setting-field:last-child .time-field-tooltip { right: 0; left: auto; }
 .pairing-card { width: min(100%, 570px); }
 .invite-create-panel { padding: 14px; display: grid; gap: 12px; border: 1px solid #eee5f2; border-radius: 16px; background: #fcf9fd; }
 
@@ -642,6 +650,10 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 
 @media (max-width: 540px) {
   .feature-dialog { padding: 18px; border-radius: 17px; }
+  .auth-time-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .time-fields { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .time-separator { display: none; }
+  .time-setting-field:last-child .time-field-tooltip { right: auto; left: 0; }
   .moment-live-card { grid-template-columns: 35px minmax(0, 1fr); }
   .moment-live-card .moment-answer-button { grid-column: 2; justify-self: start; }
   .received-moment-card { padding: 11px; }

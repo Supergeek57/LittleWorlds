@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { TimeZoneSelect } from './TimeZoneSelect';
+import { TimeFieldInfo } from './TimeFieldInfo';
 import type { AccountSettingsInput } from '../services/profiles';
 import type { AccountProfile } from '../types';
 
@@ -89,10 +90,15 @@ export function AccountSettingsDialog({ profile, email, onClose, onSaveProfile, 
           </div>
           <p className="auth-field-hint">Times use your timezone. The morning prompt defaults to 6:00 PM; bedtime reflections default to noon.</p>
 
-          <p className="settings-time-group-label">When you receive responses</p>
           <div className="auth-time-grid">
-            <label htmlFor="settings-morning-time">Morning response arrives<input id="settings-morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} /></label>
-            <label htmlFor="settings-bedtime">Bedtime response arrives<input id="settings-bedtime" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} /></label>
+            <div className="time-setting-field">
+              <span className="time-setting-heading"><label htmlFor="settings-morning-time">Wake up</label><TimeFieldInfo id="settings-wake-up" label="wake up">This is when you usually get out of bed. Your companion will wake up and your morning prompt from your partner will be delivered then.</TimeFieldInfo></span>
+              <input id="settings-morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} />
+            </div>
+            <div className="time-setting-field">
+              <span className="time-setting-heading"><label htmlFor="settings-bedtime">Bedtime</label><TimeFieldInfo id="settings-bedtime-info" label="bedtime">This is when you usually put down your phone for the night. Your companion will go to sleep and your bedtime prompt from your partner will be delivered then.</TimeFieldInfo></span>
+              <input id="settings-bedtime" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} />
+            </div>
           </div>
           {profileError && <p className="auth-error" role="alert">{profileError}</p>}
           {profileMessage && <p className="settings-success" role="status">{profileMessage}</p>}
