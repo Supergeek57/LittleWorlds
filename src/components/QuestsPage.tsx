@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Check, ChevronRight, Clock3, Inbox, Plus, Send, Sprout, Star } from 'lucide-react';
+import { Character } from './Character';
 import { QuestComposer, type QuestDraft } from './QuestComposer';
 import { completeQuest, createQuest, listQuestNotifications, listWorldQuests, subscribeToQuestChanges, type QuestCategory, type QuestNotification, type QuestRecord } from '../services/quests';
 import { formatPetAndPersonName } from '../services/personNames';
@@ -49,12 +50,21 @@ export function QuestsPage({ profile, world, now, notificationRevision, onQuestC
   const [busyQuestId, setBusyQuestId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
+  const [questCelebrationCount, setQuestCelebrationCount] = useState(0);
+  const [questCelebrationActive, setQuestCelebrationActive] = useState(false);
   const completionHandler = useRef(onQuestCompleted);
   const isLive = Boolean(profile && world);
 
   useEffect(() => {
     completionHandler.current = onQuestCompleted;
   }, [onQuestCompleted]);
+
+  useEffect(() => {
+    if (questCelebrationCount === 0) return;
+    setQuestCelebrationActive(true);
+    const timeoutId = window.setTimeout(() => setQuestCelebrationActive(false), 2600);
+    return () => window.clearTimeout(timeoutId);
+  }, [questCelebrationCount]);
 
   useEffect(() => {
     if (!profile || !world) return;
@@ -64,7 +74,7 @@ export function QuestsPage({ profile, world, now, notificationRevision, onQuestC
       try {
         const [nextQuests, nextNotifications] = await Promise.all([
           listWorldQuests(world.id),
-          listQuestNotifications(profile.id),
+          listQuestNotifications(profile.id, world.id),
         ]);
         if (!active) return;
         setLiveQuests(nextQuests);
@@ -87,13 +97,13 @@ export function QuestsPage({ profile, world, now, notificationRevision, onQuestC
   }, [profile?.id, world?.id]);
 
   useEffect(() => {
-    if (!profile || notificationRevision === 0) return;
+    if (!profile || !world || notificationRevision === 0) return;
     let active = true;
-    void listQuestNotifications(profile.id)
+    void listQuestNotifications(profile.id, world.id)
       .then((nextNotifications) => { if (active) setNotifications(nextNotifications); })
       .catch((loadError: unknown) => { if (active) setError(loadError instanceof Error ? loadError.message : 'Could not load notifications.'); });
     return () => { active = false; };
-  }, [notificationRevision, profile?.id]);
+  }, [notificationRevision, profile?.id, world?.id]);
 
   const currentUserId = profile?.id ?? 'miso';
   const partner = world?.members.find((member) => member.id !== currentUserId);
@@ -117,7 +127,7 @@ export function QuestsPage({ profile, world, now, notificationRevision, onQuestC
         ...draft,
       });
       setLiveQuests((current) => [created, ...current]);
-      const nextNotifications = await listQuestNotifications(profile.id);
+      const nextNotifications = await listQuestNotifications(profile.id, world.id);
       setNotifications(nextNotifications);
       return;
     }
@@ -146,14 +156,17 @@ export function QuestsPage({ profile, world, now, notificationRevision, onQuestC
       if (profile && world) {
         const completed = await completeQuest(questId);
         setLiveQuests((current) => current.map((quest) => quest.id === questId ? completed : quest));
-        setNotifications(await listQuestNotifications(profile.id));
+        setQuestCelebrationCount((count) => count + 1);
+        completionHandler.current();
+        setNotifications(await listQuestNotifications(profile.id, world.id));
       } else {
         const now = new Date().toISOString();
         setPreviewQuestList((current) => current.map((quest) => quest.id === questId
           ? { ...quest, completed_at: now, completed_by: currentUserId, updated_at: now }
           : quest));
+        setQuestCelebrationCount((count) => count + 1);
+        completionHandler.current();
       }
-      completionHandler.current();
     } catch (completeError) {
       setError(completeError instanceof Error ? completeError.message : 'Could not complete this quest.');
     } finally {
@@ -195,6 +208,13 @@ export function QuestsPage({ profile, world, now, notificationRevision, onQuestC
       <header className="page-heading">
         <div><h1>Quests</h1><p className="page-subtitle">Little plans you send each other.</p></div>
       </header>
+      {questCelebrationActive && (
+        <div className="poll-outcome-reaction is-same" role="status" aria-live="polite">
+          <Character species={profile?.character_species ?? 'corgi'} pose="celebrating" label="Your companion celebrating" />
+          <strong>Quest complete!</strong>
+          <Character species={partner?.character_species ?? 'cat'} pose="celebrating" label="Your partner’s companion celebrating" />
+        </div>
+      )}
       <div className="filter-row segmented-filters quest-tabs" role="tablist" aria-label="Sent and received quests">
         <button className={`filter-chip ${tab === 'received' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'received'} onClick={() => setTab('received')}><Inbox size={15} /> Received</button>
         <button className={`filter-chip ${tab === 'sent' ? 'selected' : ''}`} type="button" role="tab" aria-selected={tab === 'sent'} onClick={() => setTab('sent')}><Send size={15} /> Sent</button>

@@ -84,11 +84,12 @@ export async function completeQuest(questId: string): Promise<QuestRecord> {
   return data as QuestRecord;
 }
 
-export async function listQuestNotifications(userId: string): Promise<QuestNotification[]> {
+export async function listQuestNotifications(userId: string, worldId: string): Promise<QuestNotification[]> {
   const { data, error } = await getSupabaseClient()
     .from('user_notifications')
     .select('id, user_id, world_id, kind, title, body, payload, read_at, created_at')
     .eq('user_id', userId)
+    .eq('world_id', worldId)
     .eq('kind', 'quest')
     .gte('created_at', recentQuestNotificationCutoff())
     .order('created_at', { ascending: false })
@@ -98,11 +99,12 @@ export async function listQuestNotifications(userId: string): Promise<QuestNotif
   return (data ?? []) as QuestNotification[];
 }
 
-export async function listUnreadNotifications(userId: string): Promise<QuestNotification[]> {
+export async function listUnreadNotifications(userId: string, worldId: string): Promise<QuestNotification[]> {
   const { data, error } = await getSupabaseClient()
     .from('user_notifications')
     .select('id, user_id, world_id, kind, title, body, payload, read_at, created_at')
     .eq('user_id', userId)
+    .or(`world_id.is.null,world_id.eq.${worldId}`)
     .is('read_at', null)
     .gte('created_at', recentQuestNotificationCutoff())
     .order('created_at', { ascending: false })

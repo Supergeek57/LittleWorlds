@@ -192,10 +192,11 @@ function PreviewApp({
   }, [pollOutcome]);
 
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || !world) return;
 
     let active = true;
     const handleNotification = (notification: QuestNotification) => {
+      if (notification.world_id && notification.world_id !== world.id) return;
       if (handledQuestNotifications.current.has(notification.id)) return;
       handledQuestNotifications.current.add(notification.id);
       setQuestToast(notification);
@@ -212,7 +213,7 @@ function PreviewApp({
       void markQuestNotificationRead(notification.id).catch(() => undefined);
     };
 
-    listUnreadNotifications(profile.id)
+    listUnreadNotifications(profile.id, world.id)
       .then((unreadNotifications) => {
         if (!active || unreadNotifications.length === 0) return;
         unreadNotifications.forEach((notification) => handledQuestNotifications.current.add(notification.id));
@@ -243,7 +244,7 @@ function PreviewApp({
       active = false;
       unsubscribe();
     };
-  }, [profile?.id]);
+  }, [profile?.id, world?.id]);
 
   useEffect(() => {
     if (!questToast) return;
@@ -673,7 +674,7 @@ function MorePage({ profile, email, onSaveAccountSettings, onSaveCharacterSpecie
       <button className="journal-entry-link more-journal-link" type="button" onClick={onOpenJournal}><span className="journal-icon"><BookOpen size={22} /></span><span><strong>Memory Journal</strong><small>Our story, together</small></span><ChevronRight size={19} /></button>
       {onSignOut && <PushNotificationsControl />}
       <div className="more-tile-grid">
-        <button className="more-tile" type="button" disabled={!profile || !onSaveCharacterSpecies} onClick={() => setCustomizeCharacterOpen(true)}><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Customize character</strong><ArrowRight size={17} /></button>
+        <button className="more-tile" type="button" disabled={!profile || !onSaveCharacterSpecies} onClick={() => setCustomizeCharacterOpen(true)}><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Customize companion</strong><small>Update species and style</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button" disabled={!profile || !onSaveAccountSettings || !onChangeAccountEmail} onClick={() => setSettingsOpen(true)}><span className="more-tile-icon settings-tile-icon"><Settings2 size={25} /></span><strong>Settings</strong><small>Profile, email and reminders</small><ArrowRight size={17} /></button>
         <button className="more-tile" type="button" onClick={() => setAboutOpen(true)}><span className="more-tile-icon about-tile-icon"><Info size={25} /></span><strong>About Little Worlds</strong><small>Our story and details</small><ArrowRight size={17} /></button>
         {onSignOut && <button className="more-tile" type="button" onClick={() => void onSignOut()}><span className="more-tile-icon logout-tile-icon"><LogOut size={25} /></span><strong>Log out</strong><small>Sign out of your account</small><ArrowRight size={17} /></button>}
