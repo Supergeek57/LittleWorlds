@@ -6,6 +6,7 @@ import type { ParticipantPreview, ParticipantStatus, StatusSchedule } from '../t
 const statusOptions: ParticipantStatus[] = [
   'Available',
   'At work',
+  'Eating dinner',
   'Taking a break',
   'Out for a walk',
   'Do not disturb',
@@ -132,7 +133,6 @@ export function StatusDialog({ participant, persisted, onClose, onSave }: Status
             <p className="schedule-list-hint">If routine times overlap, the first block in this list takes priority.</p>
 
             <div className="schedule-fields">
-              {schedules.length === 0 && <p className="schedule-empty">No repeating routines yet.</p>}
               {schedules.map((schedule, index) => (
                 <article className="schedule-block" key={index}>
                   <header className="schedule-block-heading">

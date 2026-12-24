@@ -451,7 +451,7 @@ function HomePage({ participants, worldId, now, ambience, celebrationActive, pol
       <section className="home-heading">
         <div className="welcome-copy">
           <h1>Welcome home, {participants.find(({ relationship }) => relationship === 'You')?.displayName ?? 'friend'}!</h1>
-          <p className="home-subtitle">A little closer, wherever you are.</p>
+          <p className="home-subtitle">No matter where you are, your person is always here.</p>
         </div>
       </section>
 
@@ -565,8 +565,11 @@ function PersonStatusContent({
       </span>
       <span className="person-copy">
         <strong>{participant.displayName} <small>{participant.relationship}</small></strong>
-        <span><i className={`presence-dot ${isScheduled ? 'is-away' : ''}`} /> {status}{statusDetail ? ` · ${statusDetail}` : ''}</span>
-        <time className="person-local-time" dateTime={now.toISOString()}><Clock3 size={12} /> {formatLocalClock(participant.timeZone, now)}</time>
+        <span className="person-status-line">
+          <i className={`presence-dot ${isScheduled ? 'is-away' : ''}`} />
+          <span className="person-status-text">{status}{statusDetail ? ` · ${statusDetail}` : ''}</span>
+          <time className="person-local-time" dateTime={now.toISOString()}>{formatLocalClock(participant.timeZone, now)}</time>
+        </span>
       </span>
     </>
   );
@@ -603,7 +606,7 @@ function PartnerStatusDialog({ participant, now, onClose }: { participant: Parti
           <p>{currentStatus}{participant.statusNote ? ` · ${participant.statusNote}` : ''}</p>
         </section>
         <section className="partner-routine-section">
-          <h3>A usual day</h3>
+          <h3>{participant.displayName}’s day</h3>
           {participant.schedules.length > 0
             ? participant.schedules.map((schedule, index) => <p key={`${schedule.startTime}-${index}`}><strong>{schedule.status}</strong> · {formatSchedule(schedule)}</p>)
             : <p>No repeating status schedule set.</p>}

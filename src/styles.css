@@ -93,9 +93,9 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .person-copy { min-width: 0; flex: 1; display: grid; gap: 3px; }
 .person-copy strong { overflow: hidden; color: #35105f; font-size: 13px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
 .person-copy small { margin-left: 4px; color: #7c6a8c; font-size: 10px; font-weight: 600; }
-.person-copy > span { overflow: hidden; display: flex; align-items: center; gap: 6px; color: #74647f; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.person-copy .person-local-time { overflow: visible; color: #8b7b92; font-size: 10px; white-space: nowrap; }
-.person-local-time svg { flex: 0 0 auto; }
+.person-copy > .person-status-line { min-width: 0; overflow: hidden; display: flex; align-items: center; gap: 5px; color: #74647f; font-size: 11px; white-space: nowrap; }
+.person-status-text { min-width: 0; overflow: hidden; flex: 1 1 auto; text-overflow: ellipsis; white-space: nowrap; }
+.person-copy .person-local-time { flex: 0 0 auto; color: #8b7b92; font-size: 10px; white-space: nowrap; }
 .person-row > svg { flex: 0 0 auto; color: #8c6caf; }
 .presence-dot { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #61a569; }
 .presence-dot.is-away { background: #ae72ca; }

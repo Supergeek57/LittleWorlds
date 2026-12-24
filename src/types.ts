@@ -14,6 +14,7 @@ export type CharacterPose =
 export type ParticipantStatus =
   | 'Available'
   | 'At work'
+  | 'Eating dinner'
   | 'Taking a break'
   | 'Out for a walk'
   | 'Do not disturb'
