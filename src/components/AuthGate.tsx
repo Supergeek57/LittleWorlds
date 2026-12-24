@@ -384,10 +384,10 @@ function ProfileSetupScreen({
           </div>
           <p className="auth-field-hint">Defaults are 6:00 PM and noon. Times use your time zone.</p>
 
-          <p className="auth-field-label">When your person receives your response</p>
+          <p className="auth-field-label">When you receive responses</p>
           <div className="auth-time-grid">
-            <label htmlFor="morning-time">At their morning time<input id="morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} /></label>
-            <label htmlFor="bedtime-time">At their bedtime<input id="bedtime-time" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} /></label>
+            <label htmlFor="morning-time">Morning response arrives<input id="morning-time" type="time" required value={morningTime} onChange={(event) => setMorningTime(event.target.value)} /></label>
+            <label htmlFor="bedtime-time">Bedtime response arrives<input id="bedtime-time" type="time" required value={bedtime} onChange={(event) => setBedtime(event.target.value)} /></label>
           </div>
           {error && <p className="auth-error" role="alert">{error}</p>}
           <button className="auth-primary-button" type="submit" disabled={busy}>

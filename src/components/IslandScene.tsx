@@ -78,8 +78,10 @@ function getMailboxPosition(scene: HTMLDivElement, background: HTMLImageElement)
 function getCharacterPositions(scene: HTMLDivElement, background: HTMLImageElement): Record<CharacterSpecies, CharacterPosition> | null {
   const layout = getBackgroundLayout(scene, background);
   if (!layout) return null;
-  const { sceneWidth, sceneHeight, imageWidth, imageHeight, imageLeft, imageTop } = layout;
-  const groundY = imageTop + imageHeight * 0.73;
+  const { sceneWidth, sceneHeight, imageWidth, imageLeft } = layout;
+  const sceneAspectRatio = sceneWidth / sceneHeight;
+  const groundRatio = Math.min(0.90, Math.max(0.82, 0.82 + (sceneAspectRatio - 0.9) * 0.18));
+  const groundY = sceneHeight * groundRatio;
 
   const placeCharacter = (sourceCenterX: number, widthRatio: number, minWidth: number, maxWidth: number): CharacterPosition => {
     const width = Math.min(maxWidth, Math.max(minWidth, sceneWidth * widthRatio));
