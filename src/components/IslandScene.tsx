@@ -21,6 +21,7 @@ interface IslandSceneProps {
   pollReaction: 'same' | 'different' | null;
   hasUnreadMoments: boolean;
   onEditStatus: (participantId: string) => void;
+  onViewPartner: (participantId: string) => void;
   onOpenMoments: () => void;
 }
 
@@ -101,7 +102,7 @@ function getCharacterPositions(scene: HTMLDivElement, background: HTMLImageEleme
   };
 }
 
-export function IslandScene({ participants, ambience, now, celebrationActive, pollReaction, hasUnreadMoments, onEditStatus, onOpenMoments }: IslandSceneProps) {
+export function IslandScene({ participants, ambience, now, celebrationActive, pollReaction, hasUnreadMoments, onEditStatus, onViewPartner, onOpenMoments }: IslandSceneProps) {
   const [mailboxPosition, setMailboxPosition] = useState<MailboxPosition | null>(null);
   const [characterPositions, setCharacterPositions] = useState<Record<CharacterSpecies, CharacterPosition> | null>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -143,6 +144,7 @@ export function IslandScene({ participants, ambience, now, celebrationActive, po
           staggerIndex={index}
           position={characterPositions?.[participant.species] ?? null}
           onEditStatus={onEditStatus}
+          onViewPartner={onViewPartner}
         />
       ))}
       {celebrationActive && (
@@ -181,6 +183,7 @@ function SceneCharacter({
   staggerIndex,
   position,
   onEditStatus,
+  onViewPartner,
 }: {
   participant: ParticipantPreview;
   now: Date;
@@ -189,6 +192,7 @@ function SceneCharacter({
   staggerIndex: number;
   position: CharacterPosition | null;
   onEditStatus: (participantId: string) => void;
+  onViewPartner: (participantId: string) => void;
 }) {
   const [poseIndex, setPoseIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -242,8 +246,8 @@ function SceneCharacter({
       {character}
     </button>
   ) : (
-    <span className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''} ${pollReaction === 'same' ? 'is-poll-same' : ''} ${pollReaction === 'different' ? 'is-poll-different' : ''} ${sleeping ? 'is-sleeping' : ''}`} style={position ? { left: position.left, top: position.top, width: position.width, height: position.height } : { visibility: 'hidden' }}>
+    <button className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''} ${pollReaction === 'same' ? 'is-poll-same' : ''} ${pollReaction === 'different' ? 'is-poll-different' : ''} ${sleeping ? 'is-sleeping' : ''}`} style={position ? { left: position.left, top: position.top, width: position.width, height: position.height } : { visibility: 'hidden' }} type="button" onClick={() => onViewPartner(participant.id)} aria-label={`View ${participant.displayName}'s status and routine`}>
       {character}
-    </span>
+    </button>
   );
 }

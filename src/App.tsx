@@ -23,6 +23,7 @@ import {
   Sunset,
   Info,
   Vote,
+  X,
 } from 'lucide-react';
 import logoLockup from '../assets/logos/logo-lockup-1200.png';
 import mailboxImage from '../assets/foreground/mailbox.png';
@@ -468,6 +469,7 @@ function HomePage({ participants, worldId, now, ambience, celebrationActive, pol
             pollReaction={pollReaction}
             hasUnreadMoments={unreadMomentCount > 0}
             onEditStatus={onEditStatus}
+            onViewPartner={onViewPartner}
             onOpenMoments={onOpenMoments}
           />
           <div className="scene-caption">
@@ -597,7 +599,7 @@ function PartnerStatusDialog({ participant, now, onClose }: { participant: Parti
         </header>
         <div className="partner-current-time"><Clock3 size={17} /><span><strong>{formatLocalClock(participant.timeZone, now)}</strong><small>local time</small></span></div>
         <section className="partner-routine-section">
-          <h3>Right now</h3>
+          <h3>Current status</h3>
           <p>{currentStatus}{participant.statusNote ? ` · ${participant.statusNote}` : ''}</p>
         </section>
         <section className="partner-routine-section">
