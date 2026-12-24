@@ -18,7 +18,7 @@ interface IslandSceneProps {
   ambience: IslandAmbience;
   now: Date;
   celebrationActive: boolean;
-  pollSurpriseActive: boolean;
+  pollReaction: 'same' | 'different' | null;
   hasUnreadMoments: boolean;
   onEditStatus: (participantId: string) => void;
   onOpenMoments: () => void;
@@ -101,7 +101,7 @@ function getCharacterPositions(scene: HTMLDivElement, background: HTMLImageEleme
   };
 }
 
-export function IslandScene({ participants, ambience, now, celebrationActive, pollSurpriseActive, hasUnreadMoments, onEditStatus, onOpenMoments }: IslandSceneProps) {
+export function IslandScene({ participants, ambience, now, celebrationActive, pollReaction, hasUnreadMoments, onEditStatus, onOpenMoments }: IslandSceneProps) {
   const [mailboxPosition, setMailboxPosition] = useState<MailboxPosition | null>(null);
   const [characterPositions, setCharacterPositions] = useState<Record<CharacterSpecies, CharacterPosition> | null>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -139,7 +139,7 @@ export function IslandScene({ participants, ambience, now, celebrationActive, po
           participant={participant}
           now={now}
           celebrationActive={celebrationActive}
-          pollSurpriseActive={pollSurpriseActive}
+          pollReaction={pollReaction}
           staggerIndex={index}
           position={characterPositions?.[participant.species] ?? null}
           onEditStatus={onEditStatus}
@@ -177,7 +177,7 @@ function SceneCharacter({
   participant,
   now,
   celebrationActive,
-  pollSurpriseActive,
+  pollReaction,
   staggerIndex,
   position,
   onEditStatus,
@@ -185,7 +185,7 @@ function SceneCharacter({
   participant: ParticipantPreview;
   now: Date;
   celebrationActive: boolean;
-  pollSurpriseActive: boolean;
+  pollReaction: 'same' | 'different' | null;
   staggerIndex: number;
   position: CharacterPosition | null;
   onEditStatus: (participantId: string) => void;
@@ -207,15 +207,17 @@ function SceneCharacter({
   }, []);
 
   useEffect(() => {
-    if (celebrationActive || pollSurpriseActive || sleeping || reducedMotion) return;
+    if (celebrationActive || pollReaction || sleeping || reducedMotion) return;
 
     const timeoutId = window.setTimeout(() => setPoseIndex((index) => index + 1), 8500 + staggerIndex * 2600);
     return () => window.clearTimeout(timeoutId);
-  }, [celebrationActive, pollSurpriseActive, poseIndex, reducedMotion, sleeping, staggerIndex]);
+  }, [celebrationActive, pollReaction, poseIndex, reducedMotion, sleeping, staggerIndex]);
 
   const pose: CharacterPose = celebrationActive
     ? 'celebrating'
-    : pollSurpriseActive
+    : pollReaction === 'same'
+      ? 'celebrating'
+      : pollReaction === 'different'
       ? 'surprised'
       : sleeping
       ? 'sleeping'
@@ -231,7 +233,7 @@ function SceneCharacter({
 
   return participant.relationship === 'You' ? (
     <button
-      className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''} ${pollSurpriseActive ? 'is-surprised' : ''} ${sleeping ? 'is-sleeping' : ''}`}
+      className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''} ${pollReaction === 'same' ? 'is-poll-same' : ''} ${pollReaction === 'different' ? 'is-poll-different' : ''} ${sleeping ? 'is-sleeping' : ''}`}
       style={position ? { left: position.left, top: position.top, width: position.width, height: position.height } : { visibility: 'hidden' }}
       type="button"
       onClick={() => onEditStatus(participant.id)}
@@ -240,7 +242,7 @@ function SceneCharacter({
       {character}
     </button>
   ) : (
-    <span className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''} ${pollSurpriseActive ? 'is-surprised' : ''} ${sleeping ? 'is-sleeping' : ''}`} style={position ? { left: position.left, top: position.top, width: position.width, height: position.height } : { visibility: 'hidden' }}>
+    <span className={`${characterClassName} ${celebrationActive ? 'is-celebrating' : ''} ${pollReaction === 'same' ? 'is-poll-same' : ''} ${pollReaction === 'different' ? 'is-poll-different' : ''} ${sleeping ? 'is-sleeping' : ''}`} style={position ? { left: position.left, top: position.top, width: position.width, height: position.height } : { visibility: 'hidden' }}>
       {character}
     </span>
   );

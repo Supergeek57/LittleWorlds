@@ -43,7 +43,7 @@ import { formatSchedule, getIslandAmbience, getParticipantStatus, isScheduleActi
 import { saveParticipantStatus, type AccountSettingsInput } from './services/profiles';
 import { listMyMoments, subscribeToMomentChanges } from './services/moments';
 import { listUnreadNotifications, markQuestNotificationRead, subscribeToNotifications, type QuestNotification } from './services/quests';
-import { pollHasDifferentVotes } from './services/polls';
+import { getPollOutcome, type PollOutcome } from './services/polls';
 import { getWorldStreak, subscribeToWorldStreak, type WorldStreak } from './services/streak';
 import type { AccountProfile, CharacterSpecies, IslandAmbience, PageId, ParticipantPreview, WorldMemberProfile, WorldSnapshot } from './types';
 
@@ -130,8 +130,8 @@ function PreviewApp({
   const [editingParticipantId, setEditingParticipantId] = useState<string | null>(null);
   const [celebrationKey, setCelebrationKey] = useState(0);
   const [celebrationActive, setCelebrationActive] = useState(false);
-  const [pollDisagreementId, setPollDisagreementId] = useState<string | null>(null);
-  const [pollSurpriseActive, setPollSurpriseActive] = useState(false);
+  const [pollOutcome, setPollOutcome] = useState<{ pollId: string; outcome: PollOutcome } | null>(null);
+  const [pollReactionActive, setPollReactionActive] = useState(false);
   const [questToast, setQuestToast] = useState<QuestNotification | null>(null);
   const [questNotificationRevision, setQuestNotificationRevision] = useState(0);
   const [unreadMomentCount, setUnreadMomentCount] = useState(0);
@@ -179,12 +179,12 @@ function PreviewApp({
   }, [celebrationActive, celebrationKey]);
 
   useEffect(() => {
-    if (!pollDisagreementId) return;
+    if (!pollOutcome) return;
 
-    setPollSurpriseActive(true);
-    const timeoutId = window.setTimeout(() => setPollSurpriseActive(false), 2600);
+    setPollReactionActive(true);
+    const timeoutId = window.setTimeout(() => setPollReactionActive(false), 2600);
     return () => window.clearTimeout(timeoutId);
-  }, [pollDisagreementId]);
+  }, [pollOutcome]);
 
   useEffect(() => {
     if (!profile) return;
@@ -200,8 +200,8 @@ function PreviewApp({
       }
       if (notification.kind === 'poll' && notification.payload?.event === 'poll_completed' && notification.payload.poll_id) {
         const pollId = notification.payload.poll_id;
-        void pollHasDifferentVotes(pollId)
-          .then((isDifferent) => { if (isDifferent) setPollDisagreementId(pollId); })
+        void getPollOutcome(pollId)
+          .then((outcome) => { if (outcome) setPollOutcome({ pollId, outcome }); })
           .catch(() => undefined);
       }
       void markQuestNotificationRead(notification.id).catch(() => undefined);
@@ -225,8 +225,8 @@ function PreviewApp({
         ));
         if (completedPollNotification?.payload.poll_id) {
           const pollId = completedPollNotification.payload.poll_id;
-          void pollHasDifferentVotes(pollId)
-            .then((isDifferent) => { if (isDifferent) setPollDisagreementId(pollId); })
+          void getPollOutcome(pollId)
+            .then((outcome) => { if (outcome) setPollOutcome({ pollId, outcome }); })
             .catch(() => undefined);
         }
         void Promise.all(unreadNotifications.map(({ id }) => markQuestNotificationRead(id))).catch(() => undefined);
@@ -304,14 +304,14 @@ function PreviewApp({
               now={now}
               ambience={ambience}
               celebrationActive={celebrationActive}
-              pollSurpriseActive={pollSurpriseActive}
+              pollReaction={pollReactionActive ? pollOutcome?.outcome ?? null : null}
               unreadMomentCount={unreadMomentCount}
               onEditStatus={setEditingParticipantId}
               onOpenMoments={() => setPage('moments')}
             />
           )}
           {page === 'quests' && <QuestsPage profile={profile} world={world} notificationRevision={questNotificationRevision} onQuestCompleted={() => setCelebrationKey((key) => key + 1)} />}
-          {page === 'polls' && <LivePollsPage profile={profile} world={world} pollDisagreementId={pollDisagreementId} pollSurpriseActive={pollSurpriseActive} />}
+          {page === 'polls' && <LivePollsPage profile={profile} world={world} pollOutcome={pollReactionActive ? pollOutcome : null} />}
           {page === 'moments' && <LiveMomentsPage profile={profile} world={world} onOpenJournal={() => setPage('journal')} />}
           {page === 'more' && <MorePage profile={profile} email={email ?? ''} onSaveAccountSettings={onSaveAccountSettings} onSaveCharacterSpecies={onSaveCharacterSpecies} onChangeAccountEmail={onChangeAccountEmail} onOpenJournal={() => setPage('journal')} onSignOut={onSignOut} onUnlinkPartner={onUnlinkPartner} onExitPreview={onExitPreview} />}
           {page === 'journal' && <LiveJournalPage profile={profile} world={world} onBack={() => setPage('more')} />}
@@ -377,13 +377,13 @@ interface HomePageProps {
   now: Date;
   ambience: IslandAmbience;
   celebrationActive: boolean;
-  pollSurpriseActive: boolean;
+  pollReaction: PollOutcome | null;
   unreadMomentCount: number;
   onEditStatus: (participantId: string) => void;
   onOpenMoments: () => void;
 }
 
-function HomePage({ participants, worldId, now, ambience, celebrationActive, pollSurpriseActive, unreadMomentCount, onEditStatus, onOpenMoments }: HomePageProps) {
+function HomePage({ participants, worldId, now, ambience, celebrationActive, pollReaction, unreadMomentCount, onEditStatus, onOpenMoments }: HomePageProps) {
   const [worldStreak, setWorldStreak] = useState<WorldStreak | null>(null);
   const [streakLoading, setStreakLoading] = useState(Boolean(worldId));
   const [streakUnavailable, setStreakUnavailable] = useState(false);
@@ -450,7 +450,7 @@ function HomePage({ participants, worldId, now, ambience, celebrationActive, pol
             ambience={ambience}
             now={now}
             celebrationActive={celebrationActive}
-            pollSurpriseActive={pollSurpriseActive}
+            pollReaction={pollReaction}
             hasUnreadMoments={unreadMomentCount > 0}
             onEditStatus={onEditStatus}
             onOpenMoments={onOpenMoments}

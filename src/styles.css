@@ -60,7 +60,8 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .scene-character-corgi { animation-delay: -1.7s; }
 .scene-character-cat { animation-delay: -4.2s; }
 .scene-character.is-celebrating { animation: character-hop 520ms ease-in-out infinite alternate; }
-.scene-character.is-surprised { animation: character-surprise 500ms ease-in-out infinite alternate; }
+.scene-character.is-poll-same { animation: character-hop 520ms ease-in-out infinite alternate; }
+.scene-character.is-poll-different { animation: character-surprise 500ms ease-in-out infinite alternate; }
 .scene-character.is-sleeping { animation: none; }
 .character-art { width: 100%; height: 100%; object-fit: contain; }
 .mailbox-button { position: absolute; z-index: 4; aspect-ratio: 1; padding: 0; border: 0; background: transparent; filter: drop-shadow(0 7px 7px rgb(52 64 48 / 22%)); transition: transform 180ms ease; }
@@ -287,8 +288,8 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .past-poll-heading strong, .past-poll-heading small { display: block; }
 .past-poll-heading strong { color: #35105f; font-size: 13px; font-weight: 900; }
 .past-poll-heading small { margin-top: 2px; color: #81728c; font-size: 10px; }
-.result-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) 38px; align-items: center; gap: 8px; margin-top: 8px; color: #4d3568; font-size: 11px; font-weight: 750; }
-.result-row > strong { text-align: right; }
+.result-row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(52px, .8fr) auto; align-items: center; gap: 9px; margin-top: 10px; color: #4d3568; font-size: 11px; font-weight: 750; }
+.poll-vote-count { color: #766582; font-size: 9px; text-align: right; white-space: nowrap; }
 .result-track { height: 10px; overflow: hidden; border-radius: 999px; background: #f0ebf2; }
 .result-track i { height: 100%; display: block; border-radius: inherit; background: linear-gradient(90deg, #ac70d0, #8350be); }
 .moment-card-list { display: grid; gap: 12px; }
@@ -577,8 +578,13 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .poll-answer-icon.tone-1 { color: #547e61; background: #e8f0e5; }
 .poll-answer-icon.tone-2 { color: #a46942; background: #f8ece0; }
 .poll-answer-icon.tone-3 { color: #557b9a; background: #e8f0f6; }
-.poll-result-label { min-width: 0; display: flex; align-items: center; gap: 6px; }
-.poll-result-label > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.poll-result-label { min-width: 0; display: flex; align-items: flex-start; gap: 7px; }
+.poll-result-copy { min-width: 0; display: grid; gap: 5px; }
+.poll-result-copy > strong { overflow: hidden; color: #49365b; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.poll-voter-list { display: flex; flex-wrap: wrap; gap: 5px 8px; }
+.poll-voter { min-width: 0; display: inline-flex; align-items: center; gap: 4px; }
+.poll-voter .character-art { width: 23px; height: 25px; flex: 0 0 auto; object-fit: contain; }
+.poll-voter small { max-width: 70px; overflow: hidden; color: #776a81; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .poll-answer.is-selected { border-color: #8657a8; background: #f2eaf7; }
 .poll-answer .option-radio { flex: 0 0 auto; }
 .poll-answer.is-selected .option-radio { border-color: #8051a8; background: radial-gradient(circle, #8051a8 0 42%, transparent 46%); }
@@ -587,9 +593,13 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .poll-submit-button, .moment-answer-button { min-height: 36px; padding: 0 13px; flex: 0 0 auto; border: 0; border-radius: 10px; color: #fff; background: #62846b; font-size: 11px; font-weight: 850; }
 .poll-submit-button:disabled { cursor: not-allowed; opacity: .55; }
 .poll-history-card .past-poll-heading { margin-bottom: 12px; }
-.poll-disagreement-reaction { min-height: 94px; margin: 10px 0; padding: 11px 16px; display: flex; align-items: center; justify-content: center; gap: 15px; border: 1px solid #eddcc5; border-radius: 14px; color: #78502c; background: linear-gradient(110deg, #fff5df, #fffafa); animation: poll-reaction-in 260ms ease-out both; }
-.poll-disagreement-reaction .character-art { width: 54px; height: 70px; object-fit: contain; animation: character-surprise 500ms ease-in-out infinite alternate; }
-.poll-disagreement-reaction strong { font-size: 13px; font-weight: 900; }
+.poll-outcome-reaction { min-height: 94px; margin: 10px 0; padding: 11px 16px; display: flex; align-items: center; justify-content: center; gap: 15px; border: 1px solid #e8dfc7; border-radius: 14px; color: #78502c; background: linear-gradient(110deg, #fff7df, #fffafa); animation: poll-reaction-in 260ms ease-out both; }
+.poll-outcome-reaction.is-different { border-color: #eddcc5; color: #78502c; background: linear-gradient(110deg, #fff5df, #fffafa); }
+.poll-outcome-reaction.is-same { border-color: #dce8d7; color: #49664b; background: linear-gradient(110deg, #edf5e9, #fffdf6); }
+.poll-outcome-reaction .character-art { width: 54px; height: 70px; object-fit: contain; }
+.poll-outcome-reaction.is-different .character-art { animation: character-surprise 500ms ease-in-out infinite alternate; }
+.poll-outcome-reaction.is-same .character-art { animation: character-hop 520ms ease-in-out infinite alternate; }
+.poll-outcome-reaction strong { font-size: 13px; font-weight: 900; }
 .feature-create-button { min-height: 44px; margin: 10px 0 20px; padding: 0 15px; display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 12px; color: #fff; background: #62846b; font-size: 12px; font-weight: 850; }
 .moment-prompts-section { margin-bottom: 22px; }
 .moment-prompts-section > .section-label-row { margin-bottom: 9px; }
@@ -650,6 +660,10 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 
 @media (max-width: 540px) {
   .feature-dialog { padding: 18px; border-radius: 17px; }
+  .result-row { grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+  .result-row .result-track { grid-column: 1; grid-row: 2; }
+  .result-row .poll-vote-count { grid-column: 2; grid-row: 1 / 3; }
+  .poll-voter small { max-width: 90px; }
   .auth-time-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .time-fields { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .time-separator { display: none; }

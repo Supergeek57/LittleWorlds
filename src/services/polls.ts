@@ -34,6 +34,8 @@ export interface PollRecord {
   partnerHasVoted: boolean;
 }
 
+export type PollOutcome = 'same' | 'different';
+
 export async function listWorldPolls(worldId: string, userId: string): Promise<PollRecord[]> {
   const client = getSupabaseClient();
   const { data: polls, error: pollsError } = await client
@@ -87,7 +89,7 @@ export async function castPollVote(pollId: string, optionId: string): Promise<vo
   if (error) throw error;
 }
 
-export async function pollHasDifferentVotes(pollId: string): Promise<boolean> {
+export async function getPollOutcome(pollId: string): Promise<PollOutcome | null> {
   const client = getSupabaseClient();
   const { data: poll, error: pollError } = await client
     .from('polls')
@@ -95,14 +97,15 @@ export async function pollHasDifferentVotes(pollId: string): Promise<boolean> {
     .eq('id', pollId)
     .maybeSingle();
   if (pollError) throw pollError;
-  if (!poll || poll.status !== 'closed') return false;
+  if (!poll || poll.status !== 'closed') return null;
 
   const { data: votes, error: votesError } = await client
     .from('poll_votes')
     .select('option_id')
     .eq('poll_id', pollId);
   if (votesError) throw votesError;
-  return votes?.length === 2 && votes[0].option_id !== votes[1].option_id;
+  if (votes?.length !== 2) return null;
+  return votes[0].option_id === votes[1].option_id ? 'same' : 'different';
 }
 
 export function subscribeToPollChanges(worldId: string, userId: string, onChange: () => void) {

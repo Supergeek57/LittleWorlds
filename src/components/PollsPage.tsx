@@ -4,20 +4,20 @@ import { PollComposer } from './PollComposer';
 import { PollOptionIcon } from './PollOptionIcon';
 import { Character } from './Character';
 import { castPollVote, createPoll, listWorldPolls, subscribeToPollChanges, type PollRecord } from '../services/polls';
+import type { PollOutcome } from '../services/polls';
 import type { AccountProfile, WorldSnapshot } from '../types';
 
 interface PollsPageProps {
   profile?: AccountProfile;
   world?: WorldSnapshot;
-  pollDisagreementId?: string | null;
-  pollSurpriseActive: boolean;
+  pollOutcome?: { pollId: string; outcome: PollOutcome } | null;
 }
 
 function formatPollDate(value: string) {
   return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
-export function PollsPage({ profile, world, pollDisagreementId, pollSurpriseActive }: PollsPageProps) {
+export function PollsPage({ profile, world, pollOutcome }: PollsPageProps) {
   const [polls, setPolls] = useState<PollRecord[]>([]);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [busyPollId, setBusyPollId] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export function PollsPage({ profile, world, pollDisagreementId, pollSurpriseActi
 
   const activePolls = polls.filter((poll) => poll.status === 'active');
   const completedPolls = polls.filter((poll) => poll.status === 'closed');
-  const disagreementPoll = completedPolls.find((poll) => poll.id === pollDisagreementId);
+  const reactionPoll = completedPolls.find((poll) => poll.id === pollOutcome?.pollId);
   const partner = world?.members.find((member) => member.id !== profile?.id);
 
   return (
@@ -113,11 +113,11 @@ export function PollsPage({ profile, world, pollDisagreementId, pollSurpriseActi
 
           <section className="list-section completed-section">
             <div className="section-label-row"><h2>Past polls</h2><span className="section-count">{completedPolls.length}</span></div>
-            {pollSurpriseActive && disagreementPoll && profile && partner && (
-              <div className="poll-disagreement-reaction" role="status" aria-live="polite">
-                <Character species={profile.character_species} pose="surprised" label={`${profile.display_name}, surprised`} />
-                <strong>Different picks!</strong>
-                <Character species={partner.character_species} pose="surprised" label={`${partner.display_name}, surprised`} />
+            {pollOutcome && reactionPoll && profile && partner && (
+              <div className={`poll-outcome-reaction is-${pollOutcome.outcome}`} role="status" aria-live="polite">
+                <Character species={profile.character_species} pose={pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'} label={`${profile.display_name}, ${pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'}`} />
+                <strong>{pollOutcome.outcome === 'same' ? 'Same pick!' : 'Different picks!'}</strong>
+                <Character species={partner.character_species} pose={pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'} label={`${partner.display_name}, ${pollOutcome.outcome === 'same' ? 'celebrating' : 'surprised'}`} />
               </div>
             )}
             {completedPolls.map((poll) => {
@@ -126,11 +126,31 @@ export function PollsPage({ profile, world, pollDisagreementId, pollSurpriseActi
                 <article className="poll-history-card" key={poll.id}>
                   <div className="past-poll-heading"><span className="past-poll-icon"><Vote size={20} /></span><span><strong>{poll.question}</strong><small>Both voted · {formatPollDate(poll.closed_at ?? poll.created_at)}</small></span></div>
                   {poll.options.map((option) => {
-                    const count = poll.votes.filter((vote) => vote.option_id === option.id).length;
-                    const percentage = totalVotes ? Math.round((count / totalVotes) * 100) : 0;
+                    const optionVotes = poll.votes.filter((vote) => vote.option_id === option.id);
+                    const count = optionVotes.length;
+                    const voteShare = totalVotes ? (count / totalVotes) * 100 : 0;
                     return (
                       <div className="result-row" key={option.id}>
-                        <span className="poll-result-label"><span className={`poll-answer-icon tone-${option.position % 4}`}><PollOptionIcon name={option.icon} size={16} /></span>{option.label}</span><span className="result-track"><i style={{ width: `${percentage}%` }} /></span><strong>{percentage}%</strong>
+                        <div className="poll-result-label">
+                          <span className={`poll-answer-icon tone-${option.position % 4}`}><PollOptionIcon name={option.icon} size={16} /></span>
+                          <span className="poll-result-copy">
+                            <strong>{option.label}</strong>
+                            <span className="poll-voter-list">
+                              {optionVotes.map((vote) => {
+                                const voter = world.members.find((member) => member.id === vote.voter_id);
+                                if (!voter) return null;
+                                return (
+                                  <span className="poll-voter" key={vote.voter_id} aria-label={`${voter.display_name} voted for ${option.label}`}>
+                                    <Character species={voter.character_species} pose={voter.character_species === 'cat' ? 'threeQuarter' : 'front'} label="" />
+                                    <small>{voter.display_name}</small>
+                                  </span>
+                                );
+                              })}
+                            </span>
+                          </span>
+                        </div>
+                        <span className="result-track"><i style={{ width: `${voteShare}%` }} /></span>
+                        <strong className="poll-vote-count">{count} {count === 1 ? 'vote' : 'votes'}</strong>
                       </div>
                     );
                   })}
