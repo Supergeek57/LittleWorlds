@@ -258,7 +258,8 @@ function PreviewApp({
 
   const ambience = getIslandAmbience(participants.map(({ timeZone }) => timeZone), now);
   const editingParticipant = participants.find(({ id }) => id === editingParticipantId);
-  const previewLabel = profile ? 'SAMPLE ACTIVITY' : previewMode ? 'PREVIEW MODE' : 'LOCAL PREVIEW';
+  const selfParticipant = participants.find((participant) => participant.relationship === 'You');
+  const previewLabel = profile ? '' : previewMode ? 'PREVIEW MODE' : 'LOCAL PREVIEW';
 
   async function saveParticipant(updatedParticipant: ParticipantPreview) {
     if (profile && updatedParticipant.relationship === 'You') {
@@ -284,7 +285,7 @@ function PreviewApp({
         <Navigation page={page} onNavigate={setPage} />
         <div className="sidebar-footer">
           <img className="sidebar-mantra" src={betterTogetherArt} alt="Better together" />
-          <span className="sidebar-status"><span className="online-dot" /> {previewLabel}</span>
+          {previewLabel && <span className="sidebar-status"><span className="online-dot" /> {previewLabel}</span>}
         </div>
       </aside>
 
@@ -293,9 +294,13 @@ function PreviewApp({
           <a className="wordmark mobile-wordmark" href="#home" onClick={(event) => { event.preventDefault(); setPage('home'); }}>
             <img className="wordmark-lockup" src={logoLockup} alt="Little Worlds home" />
           </a>
-          <span className="preview-label"><span />{previewLabel}</span>
-          <button className="profile-button" type="button" aria-label="Open profile settings" onClick={() => setPage('more')}>
-            <span>{(profile?.first_name || profile?.display_name || 'M').slice(0, 1).toUpperCase()}</span>
+          {previewLabel && <span className="preview-label"><span />{previewLabel}</span>}
+          <button className="profile-button" type="button" aria-label={`Open profile settings${selfParticipant ? ` for ${selfParticipant.displayName}` : ''}`} onClick={() => setPage('more')}>
+            <span className="profile-pet-frame">
+              {selfParticipant
+                ? <Character species={selfParticipant.species} pose="front" label="" className="profile-pet" />
+                : <span>{(profile?.first_name || profile?.display_name || 'M').slice(0, 1).toUpperCase()}</span>}
+            </span>
             <span className="profile-online" />
           </button>
         </header>
@@ -648,6 +653,7 @@ function MorePage({ profile, email, onSaveAccountSettings, onSaveCharacterSpecie
   const [unlinkError, setUnlinkError] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [customizeCharacterOpen, setCustomizeCharacterOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   async function handleUnlinkPartner() {
     if (!onUnlinkPartner) return;
@@ -669,7 +675,7 @@ function MorePage({ profile, email, onSaveAccountSettings, onSaveCharacterSpecie
       <div className="more-tile-grid">
         <button className="more-tile" type="button" disabled={!profile || !onSaveCharacterSpecies} onClick={() => setCustomizeCharacterOpen(true)}><span className="more-tile-icon character-tile-icon"><Palette size={25} /></span><strong>Customize character</strong><ArrowRight size={17} /></button>
         <button className="more-tile" type="button" disabled={!profile || !onSaveAccountSettings || !onChangeAccountEmail} onClick={() => setSettingsOpen(true)}><span className="more-tile-icon settings-tile-icon"><Settings2 size={25} /></span><strong>Settings</strong><small>Profile, email and reminders</small><ArrowRight size={17} /></button>
-        <button className="more-tile" type="button"><span className="more-tile-icon about-tile-icon"><Info size={25} /></span><strong>About Little Worlds</strong><small>Our story and details</small><ArrowRight size={17} /></button>
+        <button className="more-tile" type="button" onClick={() => setAboutOpen(true)}><span className="more-tile-icon about-tile-icon"><Info size={25} /></span><strong>About Little Worlds</strong><small>Our story and details</small><ArrowRight size={17} /></button>
         {onSignOut && <button className="more-tile" type="button" onClick={() => void onSignOut()}><span className="more-tile-icon logout-tile-icon"><LogOut size={25} /></span><strong>Log out</strong><small>Sign out of your account</small><ArrowRight size={17} /></button>}
       </div>
       {onUnlinkPartner && (
@@ -680,6 +686,20 @@ function MorePage({ profile, email, onSaveAccountSettings, onSaveCharacterSpecie
       )}
       {onExitPreview && <p className="preview-disclaimer">Preview activity stays on this device and is not saved to an account.</p>}
       {onExitPreview && <button className="preview-exit-button" type="button" onClick={onExitPreview}>Back to sign in</button>}
+      {aboutOpen && (
+        <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAboutOpen(false); }}>
+          <section className="feature-dialog about-dialog" role="dialog" aria-modal="true" aria-labelledby="about-little-worlds-title">
+            <header className="dialog-heading">
+              <div><p className="auth-eyebrow">OUR STORY</p><h2 id="about-little-worlds-title">About Little Worlds</h2></div>
+              <button className="dialog-close" type="button" aria-label="Close about Little Worlds" onClick={() => setAboutOpen(false)}><X size={19} /></button>
+            </header>
+            <div className="about-copy">
+              <p>Little Worlds is on a mission to make everyday moments more magical for people who live apart. You and your person may live oceans or continents away, but your Little Worlds companions live together on a magical island where anything is possible. Your companions can help you stay connected with fun polls and quests, and Little Moments prompt you to answer a common question that reaches your person at just the right time in their day, even if you’re in different timezones.</p>
+              <p>Little Worlds was created by Holland Henderson-Boyer and is dedicated to her moms Amy and Yvonne. Our love shines bright no matter the distance ♥️</p>
+            </div>
+          </section>
+        </div>
+      )}
       {settingsOpen && profile && onSaveAccountSettings && onChangeAccountEmail && (
         <AccountSettingsDialog
           profile={profile}

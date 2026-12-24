@@ -35,7 +35,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #6c91a0; outline-offs
 .wordmark-lockup { display: block; width: 164px; height: 68px; object-fit: contain; }
 .preview-label { color: #796a8a; font-size: 9px; font-weight: 800; letter-spacing: 0; display: inline-flex; gap: 6px; align-items: center; }
 .preview-label span, .online-dot, .tiny-dot, .poll-status span { width: 7px; height: 7px; background: #83a887; border-radius: 50%; display: inline-block; }
-.profile-button { position: relative; width: 34px; height: 34px; border: 0; border-radius: 50%; color: #fff; background: #8051bc; font-size: 12px; font-weight: 800; }
+.profile-button { position: relative; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; color: #fff; background: #8051bc; font-size: 12px; font-weight: 800; }
+.profile-pet-frame { width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; border-radius: 50%; }
+.profile-pet-frame .profile-pet { width: 128%; height: 128%; }
 .profile-online { position: absolute; width: 8px; height: 8px; right: 0; bottom: 0; border: 1px solid var(--paper); border-radius: 50%; background: #9ab985; }
 .mobile-nav { z-index: 20; position: fixed; right: 0; bottom: 0; left: 0; padding: 6px 6px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid rgb(223 221 209 / 80%); background: rgb(255 253 247 / 96%); backdrop-filter: blur(14px); }
 .nav-items { display: flex; align-items: stretch; justify-content: space-around; }
@@ -578,6 +580,9 @@ h1 { margin-bottom: 0; font-family: 'Nunito', 'Trebuchet MS', sans-serif; font-s
 .feature-dialog { width: min(100%, 560px); max-height: min(92svh, 780px); overflow-y: auto; padding: 23px; border: 1px solid #eee4f3; border-radius: 20px; color: var(--ink); background: #fffefe; box-shadow: 0 24px 80px rgb(35 18 51 / 25%); }
 .feature-dialog .dialog-heading { margin-bottom: 17px; }
 .feature-dialog .dialog-heading h2 { margin: 4px 0 0; color: var(--ink); font-size: 24px; font-weight: 900; }
+.about-copy { color: #665a70; font-size: 14px; line-height: 1.65; }
+.about-copy p { margin: 0 0 14px; }
+.about-copy p:last-child { margin-bottom: 0; }
 .feature-form-note { margin: 0; color: #78688a; font-size: 11px; line-height: 1.45; }
 .poll-presets { min-width: 0; margin: 0 0 5px; padding: 0 0 13px; display: grid; gap: 8px; border: 0; border-bottom: 1px solid #eee7f2; }
 .poll-presets legend { margin-bottom: 2px; display: flex; align-items: center; gap: 6px; color: #4a2d62; font-size: 12px; font-weight: 900; }
